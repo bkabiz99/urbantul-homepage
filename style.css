@@ -337,8 +337,10 @@ body {
     color: #FFFFFF;
 }
 
-.category-block.flash-sale {
+.category-block.flash-sale,
+.category-block.flash-sale-alt {
     background-color: #FF6961;
+    Color : #FFFFFF
 }
 
 .category-block.timteng-eropa {
@@ -356,8 +358,9 @@ body {
     color: #FFFFFF;
 }
 
-/* --- ATURAN KHUSUS UNTUK KARTU BOOSTER (GAMBAR) --- */
-.category-block.booster {
+/* --- ATURAN UNTUK SEMUA KARTU KATEGORI DENGAN GAMBAR --- */
+.category-block.booster,
+.category-block.flash-sale {
     font-size: 0;
     line-height: 0;
     display: flex;
@@ -366,13 +369,13 @@ body {
     overflow: hidden;
 }
 
-.category-block.booster img {
+.category-block.booster img,
+.category-block.flash-sale img {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
 }
-
 /* --- Bagian Kelas Aroma Baru (Halaman Utama - 6 item horizontal scrollable) --- */
 .aroma-classes {
     padding: 20px;
