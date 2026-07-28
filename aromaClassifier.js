@@ -5,7 +5,7 @@
 const aromaCategories = {
     "Floral": ["mawar", "melati", "freesia", "peony", "lili", "gardenia", "sedap malam", "anggrek", "honeysuckle", "violet", "bunga jeruk", "magnolia", "bunga putih", "pomarose", "mahonia", "iris", "cyclamen", "floral notes", "bunga"],
     "Citrus": ["bergamot", "lemon", "jeruk", "jeruk bali", "jeruk mandarin", "jeruk pahit", "tangerine", "neroli", "limau", "orange"],
-    "Fruity": ["persik", "raspberry", "apel", "red berries", "black currant", "nanas", "mangga", "leci", "pir", "ceri", "plum", "jambu biji", "pisang", "markisa", "buah kering", "buah", "green apple", "peach", "semangka", "tomat"], // Menambahkan 'semangka' dan 'tomat' dari contoh Adidas Natural
+    "Fruity": ["persik", "raspberry", "apel", "red berries", "black currant", "nanas", "mangga", "leci", "pir", "ceri", "plum", "jambu biji", "pisang", "markisa", "buah kering", "buah", "green apple", "peach", "semangka", "tomat"],
     "Sweet/Gourmand": ["vanila", "karamel", "cokelat", "madu", "kacang tonka", "kakao", "kue", "krim kocok", "es krim", "manis", "almond", "licorice", "konyak", "rum", "heliotrope", "vanilla", "sweet notes", "cake notes", "whipped cream", "ice cream notes", "gula", "praline"],
     "Woody": ["cendana", "kayu cedar", "nilam", "akar wangi", "oud", "agarwood", "kayu", "cashmeran", "clearwood", "lumut ek", "sandalwood", "cedar", "patchouli", "vetiver", "woody notes", "oakmoss", "cypress", "birch"],
     "Spicy": ["lada pink", "lada", "kapulaga", "pala", "kayu manis", "rempah-rempah", "jahe", "elemi", "styrax", "saffron", "pedas", "pink pepper", "pepper", "spices", "cardamom", "nutmeg", "ginger", "cengkeh", "ketumbar"],
@@ -18,7 +18,7 @@ const aromaCategories = {
     "Aquatic/Ozonic": ["laut", "marine", "air", "ozonic", "hujan", "embun", "udara segar", "aquatic", "ozonic notes"],
     "Green": ["hijau", "rumput", "dedaunan", "galbanum", "daun ara", "green notes", "flax", "nuansa hijau"],
     "Aromatic/Herbal": ["lavender", "rosemary", "kemangi", "thyme", "clary sage", "petitgrain", "herbal", "mint", "teh"],
-    "Miscellaneous": ["sake", "pasir", "vodka", "gin", "plum kering", "akar iris", "dedak", "metalik", "mineral", "ozone"] // Tambahan kategori Miscellaneous dan kata kunci
+    "Miscellaneous": ["sake", "pasir", "vodka", "gin", "plum kering", "akar iris", "dedak", "metalik", "mineral", "ozone"]
 };
 
 // MAPPING NAMA KATEGORI KE BAHASA INDONESIA UNTUK TAMPILAN
@@ -38,7 +38,7 @@ const categoryDisplayMap = {
     "Aquatic/Ozonic": "Akuatik & Ozonic",
     "Green": "Hijau",
     "Aromatic/Herbal": "Aromatik & Herbal",
-    "Miscellaneous": "Lain-lain" // Tambahan mapping Miscellaneous
+    "Miscellaneous": "Lain-lain"
 };
 
 // Fungsi utilitas untuk membersihkan nama kategori agar bisa dijadikan kelas CSS
@@ -47,13 +47,13 @@ function getSafeCategoryName(category) {
     // Gunakan categoryDisplayMap untuk mendapatkan nama tampilan sebelum disafekan
     const displayCategory = categoryDisplayMap[category] || category;
     return displayCategory
-        .toLowerCase() // Ubah ke huruf kecil
-        .replace(/ - /g, '-') // Ganti " - " dengan "-"
-        .replace(/\s*&\s*/g, '-')   // "Musk & Amber" -> "Musk-Amber"
-        .replace(/\s*\/\s*/g, '-')  // "Aquatic/Ozonic" -> "Aquatic-Ozonic"
-        .replace(/\s/g, '-')        // Mengganti spasi lainnya dengan strip
-        .replace(/[^a-zA-Z0-9-]/g, '') // Menghapus karakter non-alphanumeric kecuali strip
-        .replace(/-+/g, '-');       // Mengganti multiple strip dengan satu strip
+        .toLowerCase()
+        .replace(/ - /g, '-')
+        .replace(/\s*&\s*/g, '-')
+        .replace(/\s*\/\s*/g, '-')
+        .replace(/\s/g, '-')
+        .replace(/[^a-zA-Z0-9-]/g, '')
+        .replace(/-+/g, '-');
 }
 
 /**
@@ -109,7 +109,6 @@ function getDominantCategoriesFromNotes(aroma) {
 
     return dominant; // Mengembalikan nama kategori internal (e.g., "Citrus", "Fruity")
 }
-
 
 // Objek untuk menyimpan hasil klasifikasi aroma (untuk halaman aroma-notes.html)
 let classifiedAromas = {};
@@ -180,7 +179,6 @@ function classifyAromasForPopup() {
     return result;
 }
 
-
 // Fungsi UNIVERSAL untuk membuat elemen HTML kartu aroma
 // Fungsi ini akan dipanggil oleh aroma-inspired-renderer.js dan juga oleh displayAromasInPopup
 function createAromaCardHTML(aroma, imagePathPrefix = 'assets/aromaInspired/') {
@@ -196,7 +194,6 @@ function createAromaCardHTML(aroma, imagePathPrefix = 'assets/aromaInspired/') {
         ? getSafeCategoryName(dominantCategories[0])
         : 'Miscellaneous'; // Fallback jika tidak ada kategori dominan
     card.classList.add(`category-${categoryForStyle}`);
-
 
     // Gambar Aroma
     const img = document.createElement('img');
@@ -237,7 +234,6 @@ function createAromaCardHTML(aroma, imagePathPrefix = 'assets/aromaInspired/') {
 
     return card;
 }
-
 
 // Fungsi untuk menampilkan aroma di popup (untuk Kelas Aroma di aroma-notes.html)
 function displayAromasInPopup(className) {
@@ -286,6 +282,274 @@ function closeAromaPopup() {
     }
 }
 
+// === DATA AROMA BOOSTER ===
+const boosterAromaNos = [155, 156, 157, 158]; // Angka-angka ini harus sesuai dengan 'no' di karakterAromas
+
+function getBoosterAromas() {
+    if (typeof karakterAromas === 'undefined' || !Array.isArray(karakterAromas)) {
+        console.error("Kesalahan: 'karakterAromas' tidak ditemukan atau bukan array. Pastikan data/aromas_data.js dimuat duluan.");
+        return [];
+    }
+    return karakterAromas.filter(aroma => boosterAromaNos.includes(aroma.no));
+}
+
+// FUNGSI INI AKAN BERUBAH UNTUK MENAMPILKAN KELAS AROMA DENGAN PRIORITAS (sedikit modifikasi)
+function displayBoosterAromas() {
+    const boosterAromas = getBoosterAromas();
+
+    if (boosterAromas.length < 4) {
+        console.warn("Peringatan: Tidak cukup data aroma booster untuk mengisi semua 4 card.");
+    }
+
+    const cardElements = [
+        document.querySelector('.booster-card.bo1'),
+        document.querySelector('.booster-card.bo2'),
+        document.querySelector('.booster-card.bo3'),
+        document.querySelector('.booster-card.bo4')
+    ];
+
+    cardElements.forEach((card, index) => {
+        if (card && boosterAromas[index]) {
+            const aroma = boosterAromas[index];
+            card.innerHTML = '';
+
+            const nameDiv = document.createElement('div');
+            nameDiv.className = 'booster-name';
+            nameDiv.innerHTML = `BO${index + 1}`;
+            card.appendChild(nameDiv);
+
+            const imgElement = document.createElement('img');
+            imgElement.src = 'Booster/booster-image.jpg'; // Path gambar generik untuk Booster
+            imgElement.alt = `Booster Image ${index + 1}`;
+            imgElement.className = 'booster-card-image';
+            card.appendChild(imgElement);
+
+            const notesDiv = document.createElement('div');
+            notesDiv.className = 'booster-notes';
+
+            // Dapatkan 2 kategori dominan untuk booster
+            const dominantCategoriesBooster = getDominantCategoriesFromNotes(aroma);
+
+            let categoriesHtml = '';
+            if (dominantCategoriesBooster.length > 0) {
+                const displayNames = dominantCategoriesBooster.map(cat => categoryDisplayMap[cat] || cat);
+                categoriesHtml = `Kelas Aroma : <strong>${displayNames.join(', ')}</strong><br>`;
+            } else {
+                categoriesHtml = `Kelas Aroma : <strong>${categoryDisplayMap["Miscellaneous"] || "N/A"}</strong><br>`;
+            }
+
+            notesDiv.innerHTML = `
+                ${categoriesHtml}
+                <small>Top: ${aroma.topNote || '-'}</small><br>
+                <small>Middle: ${aroma.middleNote || '-'}</small><br>
+                <small>Base: ${aroma.baseNote || '-'}</small>
+            `;
+            card.appendChild(notesDiv);
+
+        } else if (card) {
+            // Jika tidak ada data, tetap tampilkan placeholder
+            card.innerHTML = `
+                <div class="booster-name">BO${index + 1}</div>
+                <img src="Booster/booster-image.jpg" alt="Booster Image ${index + 1}" class="booster-card-image">
+                <div class="booster-notes">
+                    <small>Top: -</small><br>
+                    <small>Middle: -</small><br>
+                    <small>Base: -</small>
+                </div>
+            `;
+        }
+    });
+
+    const oldDisplayContainer = document.getElementById('aroma-display-container');
+    if (oldDisplayContainer) {
+        oldDisplayContainer.style.display = 'none';
+    }
+}
+
+// === DATA AROMA NEW ARRIVAL ===
+// 1. Tentukan nomor parfum yang baru datang di sini
+const naKarakterNos = [1, 6, 89, 56, 98, 125];
+const naInspiredNos = [2, 56, 67, 89, 99, 101];
+
+// 2. Fungsi untuk mengambil data dari gudang
+function getNewArrivalAromas() {
+    const naAromas = [];
+
+    // Sisir gudang Karakter
+    if (typeof karakterAromas !== 'undefined' && Array.isArray(karakterAromas)) {
+        naKarakterNos.forEach(no => {
+            const aroma = karakterAromas.find(a => a.no === no);
+            if (aroma) {
+                naAromas.push({ ...aroma, source: 'Karakter' }); 
+            }
+        });
+    }
+
+    // Sisir gudang Inspired
+    if (typeof inspiredAromas !== 'undefined' && Array.isArray(inspiredAromas)) {
+        naInspiredNos.forEach(no => {
+            const aroma = inspiredAromas.find(a => a.no === no);
+            if (aroma) {
+                naAromas.push({ ...aroma, source: 'Inspired' });
+            }
+        });
+    }
+    return naAromas;
+}
+
+// 3. Fungsi untuk merakit kotak HTML secara otomatis
+function displayNewArrivalAromas() {
+    const container = document.getElementById('newArrivalContainer');
+    if (!container) return; // Abaikan kalau bukan di halaman NA
+
+    const newArrivalData = getNewArrivalAromas();
+    container.innerHTML = ''; // Hapus teks "Memuat..."
+
+    newArrivalData.forEach((aroma) => {
+        const card = document.createElement('div');
+        card.className = 'aroma-card category-Miscellaneous'; 
+        
+        // Penentuan folder gambar dan teks kategori di atas
+        const imagePath = aroma.source === 'Karakter' 
+            ? `assets/aromaKarakter/${aroma.no}.jpg` 
+            : `assets/aromaInspired/${aroma.no}.jpg`;
+
+        // Aturan nama: Karakter pakai namaBesar, Inspired pakai namaKecil
+        const namaParfum = aroma.source === 'Karakter' ? aroma.namaBesar : aroma.namaKecil;
+        
+        // Aturan label atas: Tuliskan "Karakter" atau "Inspired"
+        const labelKategori = aroma.source === 'Karakter' ? 'Karakter' : 'Inspired';
+
+        // Susunan isi kartu sesuai request-mu
+        card.innerHTML = `
+            <div class="na-badge" style="background:#ff9a15; color:#fff; padding:3px 12px; border-radius:10px; font-weight:bold; font-size:11px; margin-bottom:10px; text-align:center;">
+                ${labelKategori}
+            </div>
+            <img src="${imagePath}" alt="${namaParfum}" style="width:100%; height:100px; object-fit:cover; border-radius:8px; margin-bottom:8px;" onerror="this.src='assets/images/placeholder.jpg'">
+            <h3 style="font-size:13px; color:#7e7e7e; font-weight:bold; margin:0 0 8px 0; text-align:center; width:100%;">${namaParfum || 'Nama Tidak Tersedia'}</h3>
+            <div style="font-size:0.8em; line-height:1.3; color:#555; background-color:rgba(255, 255, 255, 0.7); padding:8px; border-radius:5px; width:100%; box-sizing:border-box; margin-top:auto; text-align:center;">
+                <small>Top: ${aroma.topNote || '-'}</small><br>
+                <small>Middle: ${aroma.middleNote || '-'}</small><br>
+                <small>Base: ${aroma.baseNote || '-'}</small>
+            </div>
+        `;
+        
+        container.appendChild(card);
+    });
+}
+
+// === DATA AROMA FLASH SALE (BARU) ===
+const flashSaleInspiredNos = [126, 80, 66, 198, 199, 6];
+const flashSaleKarakterNos = [51, 145];
+
+function getFlashSaleAromas() {
+    const flashSaleAromas = [];
+
+    if (typeof inspiredAromas === 'undefined' || !Array.isArray(inspiredAromas)) {
+        console.error("Kesalahan: 'inspiredAromas' tidak ditemukan atau bukan array.");
+    } else {
+        flashSaleInspiredNos.forEach(no => {
+            const aroma = inspiredAromas.find(a => a.no === no);
+            if (aroma) flashSaleAromas.push(aroma);
+            else console.warn(`Aroma Inspired dengan No. ${no} tidak ditemukan untuk Flash Sale.`);
+        });
+    }
+
+    if (typeof karakterAromas === 'undefined' || !Array.isArray(karakterAromas)) {
+        console.error("Kesalahan: 'karakterAromas' tidak ditemukan atau bukan array.");
+    } else {
+        flashSaleKarakterNos.forEach(no => {
+            const aroma = karakterAromas.find(a => a.no === no);
+            // Tambahkan property 'isKarakter' untuk penyesuaian path gambar jika diperlukan di createAromaCardHTML
+            if (aroma) flashSaleAromas.push({ ...aroma, isKarakter: true });
+            else console.warn(`Aroma Karakter dengan No. ${no} tidak ditemukan untuk Flash Sale.`);
+        });
+    }
+
+    return flashSaleAromas;
+}
+
+// FUNGSI BARU UNTUK MENAMPILKAN AROMA FLASH SALE
+function displayFlashSaleAromas() {
+    const flashSaleAromas = getFlashSaleAromas();
+
+    if (flashSaleAromas.length < 8) {
+        console.warn("Peringatan: Tidak cukup data aroma Flash Sale untuk mengisi semua 8 card.");
+    }
+
+    const cardElements = [
+        document.querySelector('.flashsale-card.fs1'),
+        document.querySelector('.flashsale-card.fs2'),
+        document.querySelector('.flashsale-card.fs3'),
+        document.querySelector('.flashsale-card.fs4'),
+        document.querySelector('.flashsale-card.fs5'),
+        document.querySelector('.flashsale-card.fs6'),
+        document.querySelector('.flashsale-card.fs7'),
+        document.querySelector('.flashsale-card.fs8')
+    ];
+
+    cardElements.forEach((card, index) => {
+        if (card && flashSaleAromas[index]) {
+            const aroma = flashSaleAromas[index];
+            card.innerHTML = ''; // Bersihkan konten card
+
+            // Judul Flash Sale (e.g., FS1, FS2, dst.)
+            const nameDiv = document.createElement('div');
+            nameDiv.className = 'flashsale-name';
+            nameDiv.innerHTML = `FS${index + 1}`;
+            card.appendChild(nameDiv);
+
+            // Gambar generik untuk Flash Sale (mengikuti pola Booster)
+            const imgElement = document.createElement('img');
+            imgElement.src = `assets/aromaInspired/${aroma.no}.jpg`; // Path gambar generik untuk Flash Sale
+            imgElement.alt = `Flash Sale Image ${index + 1}`;
+            imgElement.className = 'flashsale-card-image';
+            card.appendChild(imgElement);
+
+            // Nama Aroma Kecil
+            const namaKecilElement = document.createElement('h3');
+            namaKecilElement.textContent = aroma.namaKecil || 'Nama Tidak Tersedia';
+            namaKecilElement.classList.add('flashsale-aroma-nama-kecil');
+            card.appendChild(namaKecilElement);
+
+            // Notes Aroma (Kelas Aroma, Top, Middle, Base)
+            const notesDiv = document.createElement('div');
+            notesDiv.className = 'flashsale-notes';
+
+            const dominantCategoriesFlashSale = getDominantCategoriesFromNotes(aroma);
+            let categoriesHtml = '';
+            if (dominantCategoriesFlashSale.length > 0) {
+                const displayNames = dominantCategoriesFlashSale.map(cat => categoryDisplayMap[cat] || cat);
+                categoriesHtml = `Kelas Aroma : <strong>${displayNames.join(', ')}</strong><br>`;
+            } else {
+                categoriesHtml = `Kelas Aroma : <strong>${categoryDisplayMap["Miscellaneous"] || "N/A"}</strong><br>`;
+            }
+
+            notesDiv.innerHTML = `
+                ${categoriesHtml}
+                <small>Top: ${aroma.topNote || '-'}</small><br>
+                <small>Middle: ${aroma.middleNote || '-'}</small><br>
+                <small>Base: ${aroma.baseNote || '-'}</small>
+            `;
+            card.appendChild(notesDiv);
+
+        } else if (card) {
+            // Jika tidak ada data untuk card ini, tampilkan placeholder kosong
+            card.innerHTML = `
+                <div class="flashsale-name">FS${index + 1}</div>
+                <img src="assets/images/flashsale-image.jpg" alt="Flash Sale Image ${index + 1}" class="flashsale-card-image">
+                <h3 class="flashsale-aroma-nama-kecil">Aroma Tidak Tersedia</h3>
+                <div class="flashsale-notes">
+                    <small>Top: -</small><br>
+                    <small>Middle: -</small><br>
+                    <small>Base: -</small>
+                </div>
+            `;
+        }
+    });
+}
+
+
 // Event Listener yang akan dijalankan saat DOM selesai dimuat
 document.addEventListener('DOMContentLoaded', () => {
     // Logic untuk aroma-notes.html
@@ -299,7 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const classCards = document.querySelectorAll('.class-card');
 
-        // --- LOGIC UNTUK GAMBAR KELAS AROMA DI AROMA-NOTES.HTML (Tidak ada perubahan di sini) ---
+        // --- LOGIC UNTUK GAMBAR KELAS AROMA DI AROMA-NOTES.HTML ---
         const imagePathPrefix = 'assets/aroma-icons/';
         const imageExtension = '.jpg';
 
@@ -344,7 +608,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         // --- AKHIR LOGIC UNTUK GAMBAR KELAS AROMA DI AROMA-NOTES.HTML ---
 
-
         // Event Listener untuk setiap kartu kategori di aroma-notes.html
         classCards.forEach(card => {
             card.addEventListener('click', () => {
@@ -378,9 +641,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // === Logic BARU untuk new-arrival.html ===
+    if (window.location.pathname.includes('new-arrival.html')) {
+        displayNewArrivalAromas();
+    }
+
     // Logic untuk booster.html (Tidak ada perubahan di sini)
     if (window.location.pathname.includes('booster.html')) {
         displayBoosterAromas();
+    }
+
+    // === Logic BARU untuk flash-sale.html ===
+    if (window.location.pathname.includes('flash-sale.html')) {
+        displayFlashSaleAromas();
     }
 
     // Logic untuk homepage (index.html) images (Tidak ada perubahan di sini)
@@ -513,89 +786,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
-
-// === DATA AROMA BOOSTER ===
-const boosterAromaNos = [155, 156, 157, 158]; // Angka-angka ini harus sesuai dengan 'no' di karakterAromas
-
-function getBoosterAromas() {
-    if (typeof karakterAromas === 'undefined' || !Array.isArray(karakterAromas)) {
-        console.error("Kesalahan: 'karakterAromas' tidak ditemukan atau bukan array. Pastikan data/aromas_data.js dimuat duluan.");
-        return [];
-    }
-    return karakterAromas.filter(aroma => boosterAromaNos.includes(aroma.no));
-}
-
-// FUNGSI INI AKAN BERUBAH UNTUK MENAMPILKAN KELAS AROMA DENGAN PRIORITAS (sedikit modifikasi)
-function displayBoosterAromas() {
-    const boosterAromas = getBoosterAromas();
-
-    if (boosterAromas.length < 4) {
-        console.warn("Peringatan: Tidak cukup data aroma booster untuk mengisi semua 4 card.");
-    }
-
-    const cardElements = [
-        document.querySelector('.booster-card.bo1'),
-        document.querySelector('.booster-card.bo2'),
-        document.querySelector('.booster-card.bo3'),
-        document.querySelector('.booster-card.bo4')
-    ];
-
-    cardElements.forEach((card, index) => {
-        if (card && boosterAromas[index]) {
-            const aroma = boosterAromas[index];
-            card.innerHTML = '';
-
-            const nameDiv = document.createElement('div');
-            nameDiv.className = 'booster-name';
-            nameDiv.innerHTML = `BO${index + 1}`;
-            card.appendChild(nameDiv);
-
-            const imgElement = document.createElement('img');
-            imgElement.src = 'Booster/booster-image.jpg'; // Pastikan path ini benar
-            imgElement.alt = `Booster Image ${index + 1}`;
-            imgElement.className = 'booster-card-image';
-            card.appendChild(imgElement);
-
-            const notesDiv = document.createElement('div');
-            notesDiv.className = 'booster-notes';
-
-            // Dapatkan 2 kategori dominan untuk booster
-            const dominantCategoriesBooster = getDominantCategoriesFromNotes(aroma);
-
-            let categoriesHtml = '';
-            if (dominantCategoriesBooster.length > 0) {
-                const displayNames = dominantCategoriesBooster.map(cat => categoryDisplayMap[cat] || cat);
-                categoriesHtml = `Kelas Aroma : <strong>${displayNames.join(', ')}</strong><br>`;
-            } else {
-                categoriesHtml = `Kelas Aroma : <strong>${categoryDisplayMap["Miscellaneous"] || "N/A"}</strong><br>`;
-            }
-
-            notesDiv.innerHTML = `
-                ${categoriesHtml}
-                <small>Top: ${aroma.topNote || '-'}</small><br>
-                <small>Middle: ${aroma.middleNote || '-'}</small><br>
-                <small>Base: ${aroma.baseNote || '-'}</small>
-            `;
-            card.appendChild(notesDiv);
-
-        } else if (card) {
-            card.innerHTML = `
-                <div class="booster-name">BO${index + 1}</div>
-                <img src="Booster/booster-image.jpg" alt="Booster Image ${index + 1}" class="booster-card-image">
-                <div class="booster-notes">
-                    <small>Top: -</small><br>
-                    <small>Middle: -</small><br>
-                    <small>Base: -</small>
-                </div>
-            `;
-        }
-    });
-
-    const oldDisplayContainer = document.getElementById('aroma-display-container');
-    if (oldDisplayContainer) {
-        oldDisplayContainer.style.display = 'none';
-    }
-}
 
 // FUNGSI INI SUDAH TIDAK DIGUNAKAN UNTUK MENAMPILKAN DETAIL AROMA KARENA SUDAH ADA POPUP
 // [REKOMENDASI]: Hapus fungsi ini untuk membersihkan kode
