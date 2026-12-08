@@ -5,7 +5,7 @@ body {
     background-color: #FDF8F3;
     color: #7e7e7e;
     /* Tambahan untuk memberi ruang di atas agar konten tidak tertutup header sticky */
-    padding-top: 140px; /* Sesuaikan nilai ini jika tinggi header berubah. Ini perkiraan awal. */
+    padding-top: 140px; /* Sesuaikan nilai ini kalau tinggi header berubah. Ini perkiraan awal. */
 }
 
 /* Styling untuk ikon Hamburger Menu */
@@ -457,12 +457,12 @@ body {
     align-items: center;
     text-align: center;
     scroll-snap-align: start;
-    cursor: pointer; /* Menambahkan kursor pointer untuk indikasi interaktivitas */
+    cursor: pointer; /* Nambahin kursor pointer untuk indikasi interaktivitas */
 
-    /* Menambahkan background card putih tulang, shadow, dan transisi untuk efek hover */
+    /* Nambahin background card putih tulang, shadow, dan transisi untuk efek hover */
     background-color: #FDF8F3; /* Warna putih tulang untuk card background */
     border-radius: 20px; /* Sudut membulat untuk keseluruhan item */
-    padding: 15px 10px; /* Padding di dalam card, sesuaikan jika perlu */
+    padding: 15px 10px; /* Padding di dalam card, sesuaikan kalau perlu */
     box-shadow: 0 4px 10px rgba(0,0,0,0.08); /* Sedikit bayangan default */
     border: 3px solid transparent; /* Border transparan default */
     transition: transform 0.2s ease-in-out,
@@ -481,7 +481,7 @@ body {
     width: 80px;
     height: 80px;
     border-radius: 20px;
-    transform: rotate(45deg); /* Tetap dipertahankan jika ingin efek diamond */
+    transform: rotate(45deg); /* Tetap dipertahankan kalau ingin efek diamond */
     display: flex;
     justify-content: center;
     align-items: center;
@@ -547,7 +547,7 @@ body {
     justify-content: center;
     padding: 10px;
 }
-/* Jika Anda memiliki style khusus untuk item di karakter-aroma-section, tambahkan di sini */
+/* Kalau punya  style khusus untuk item di karakter-aroma-section, tambahkan di sini */
 
 
 /* --- Bagian Aroma Inspired (sudah ada) --- */
@@ -746,7 +746,7 @@ body {
 
 /* Untuk tablet dan layar kecil lainnya (sampai 768px) */
 @media (max-width: 768px) { 
-    /* Sesuaikan padding-top body untuk mobile jika header menyusut */
+    /* Sesuaikan padding-top body untuk mobile kalau header menyusut */
     body {
         padding-top: 130px; /* Nilai perkiraan, bisa disesuaikan */
     }
@@ -786,7 +786,7 @@ body {
 
 /* Untuk ponsel kecil (sampai 480px) */
 @media (max-width: 480px) { 
-    /* Sesuaikan padding-top body lebih lanjut jika diperlukan */
+    /* Sesuaikan padding-top body lebih lanjut kalau diperlukan */
     body {
         padding-top: 120px; /* Nilai perkiraan, bisa disesuaikan */
     }
@@ -814,12 +814,12 @@ body {
     transform: translateY(-5px); /* Efek naik sedikit */
     box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); /* Efek bayangan lebih tebal */
     border-color: #ff9a15; /* Contoh: border oranye saat di-hover */
-    /* Anda bisa juga tambahkan sedikit perubahan warna latar belakang jika mau */
+    /* Juga bisa nambahin sedikit perubahan warna latar belakang kalau mau */
     /* background-color: #F8F8F8; */
     z-index: 2; /* Agar elemen yang di-hover terlihat di atas */
 }
 
-/* Jika ada link <a> di dalam category-block, pastikan juga memiliki kursor pointer */
+/* Kalau ada link <a> di dalam category-block, pastikan juga memiliki kursor pointer */
 .category-block a {
     cursor: pointer;
 }
@@ -827,7 +827,7 @@ body {
 /* Optional: Untuk elemen lain yang juga interaktif, seperti product-card dan aroma-card (di halaman utama) */
 /* Cek apakah elemen ini juga ingin diberi efek yang sama */
 .product-card,
-.aroma-section .aroma-card { /* Jika aroma-card di index.html memiliki class ini */
+.aroma-section .aroma-card { /* Kalau aroma-card di index.html memiliki class ini */
     transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
     cursor: pointer;
     border: 1px solid transparent; /* Atau disesuaikan dengan border yang sudah ada */
@@ -876,7 +876,7 @@ body {
 /* Media Query untuk mengatur padding-top body pada layar lebih lebar */
 @media (min-width: 768px) {
     body {
-        padding-top: 140px; /* Nilai padding-top yang disesuaikan untuk desktop, sesuaikan jika tinggi header desktop berbeda */
+        padding-top: 140px; /* Nilai padding-top yang disesuaikan untuk desktop, sesuaikan kalau tinggi header desktop berbeda */
     }
 }
 
