@@ -149,7 +149,7 @@ function runSearch(query) {
         if (words.length > 1 && entry.namaKecil.includes(q)) total += 30; // frasa utuh ada di nama kecil
         if (words.length > 1 && entry.notes.includes(q)) total += 40;     // frasa utuh ada di notes (misal "kayu manis")
 
-        // Bidang penentu (urutan prioritas jika sama: nama, nama kecil, kelas, notes)
+        // Bidang penentu (urutan prioritas kalau sama: nama, nama kecil, kelas, notes)
         let via = 'nama';
         ['namaKecil', 'kelas', 'notes'].forEach(bidang => {
             if (perBidang[bidang] > perBidang[via]) via = bidang;
@@ -551,7 +551,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setupHeaderSearch();
 
-    // Membuka popup detail otomatis jika alamat halaman berisi "#aroma-<nomor>" (dari hasil pencarian)
+    // Membuka popup detail otomatis kalau alamat halaman berisi "#aroma-<nomor>" (dari hasil pencarian)
     function openAromaFromHash(dataList, imagePathPrefix) {
         const no = getAromaNoFromHash();
         if (no === null) return;
@@ -562,7 +562,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Logika menampilkan aroma di berbagai halaman
     const currentPage = window.location.pathname.split('/').pop();
 
-    if (currentPage === 'index.html' || currentPage === '') { // Jika di halaman utama
+    if (currentPage === 'index.html' || currentPage === '') { // Kalau di halaman utama
         // Tampilkan 12 aroma Karakter di index.html (diacak, tampilkan namaBesar)
         if (document.getElementById('karakterAromaGrid')) {
             const shuffledKarakter = shuffleArray(karakterAromas); // TETAP DIACAK UNTUK HALAMAN UTAMA
