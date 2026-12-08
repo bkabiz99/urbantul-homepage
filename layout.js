@@ -138,8 +138,8 @@
     // 2) Footer dipasang di paling bawah halaman, setelah isi halaman selesai dimuat
     function pasangFooter() {
         if (document.querySelector('.main-footer')) return; // jangan ganda
-        // Jika halaman punya penanda <div id="site-footer"></div>, footer dipasang di situ.
-        // Jika tidak ada, footer dipasang di paling bawah halaman.
+        // Kalau halaman punya penanda <div id="site-footer"></div>, footer dipasang di situ.
+        // Kalau tidak ada, footer dipasang di paling bawah halaman.
         const penanda = document.getElementById('site-footer');
         if (penanda) {
             penanda.insertAdjacentHTML('afterend', htmlFooter);
