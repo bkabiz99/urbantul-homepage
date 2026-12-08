@@ -83,7 +83,7 @@
         0% 95%,
         0% 5%
     );
-    /* Jika Anda ingin bentuk yang lebih spesifik seperti tiket atau lekukan yang lebih melengkung,
+    /* Kalau mau bentuk yang lebih spesifik seperti tiket atau lekukan yang lebih melengkung,
         mungkin perlu SVG atau kombinasi pseudo-element dengan border-radius.
         Namun, clip-path ini sudah memberikan efek visual yang menarik. */
 }
@@ -98,8 +98,8 @@
     border-radius: 20px; /* Sudut membulat */
     width: fit-content; /* Lebar menyesuaikan konten teks */
     white-space: nowrap; /* Mencegah teks patah baris */
-    overflow: hidden; /* Sembunyikan jika teks terlalu panjang */
-    text-overflow: ellipsis; /* Tambahkan elipsis (...) jika teks terlalu panjang */
+    overflow: hidden; /* Sembunyikan Kalau teks terlalu panjang */
+    text-overflow: ellipsis; /* Tambahkan elipsis (...) Kalau teks terlalu panjang */
     box-shadow: 0 2px 5px rgba(0,0,0,0.1); /* Bayangan kecil */
     text-transform: uppercase; /* Huruf kapital semua */
 }
@@ -174,8 +174,8 @@
 /* Target class-block di dalam class-card dengan data-category="Miscellaneous" */
 .class-card[data-category="Miscellaneous"] .class-block {
     background-color: #a0a0a0; /* Contoh: abu-abu netral untuk kategori "Lain-lain" */
-    /* Jika ingin menambahkan ikon FontAwesome atau teks simbol ke dalam blok ini,
-        Anda bisa menggunakan pseudo-element ::before atau ::after pada .class-block
+    /* Kalau mau nambahin ikon FontAwesome atau teks simbol ke dalam blok ini,
+        bisa pake pseudo-element ::before atau ::after pada .class-block
         dan mengatur `content`, `font-family`, `font-size`, dll. */
 }
 
@@ -189,10 +189,10 @@
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-/* Jika Anda berencana menambahkan gambar untuk "Miscellaneous" nanti melalui JavaScript,
-    maka kode JavaScript yang sudah ada akan otomatis menimpa background-color ini
-    dengan gambar yang Anda definisikan di aromaNotesImageFileNameMap.
-    Jadi, aturan CSS ini akan menjadi fallback yang baik. */
+/* Kalau berencana nambahin gambar untuk "Miscellaneous" nanti melalui JavaScript,
+    kode JavaScript yang sudah ada akan otomatis menimpa background-color ini
+    dengan gambar yang definisikan di aromaNotesImageFileNameMap.
+    Jadi, aturan CSS ini akan menjadi fallback yang oke. */
 
 /* --- Bagian popup overlay dan container --- */
 .aroma-popup-overlay {
