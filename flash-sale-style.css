@@ -67,7 +67,7 @@
     border-radius: 5px;
     width: calc(100% - 20px); /* Lebar notes, dikurangi padding card */
     box-sizing: border-box;
-    margin-top: auto; /* Ini akan mendorong notes ke bagian bawah card jika ada ruang kosong */
+    margin-top: auto; /* Ini akan mendorong notes ke bagian bawah card kalau ada ruang kosong */
 }
 
 /* Untuk tampilan layar kecil, jadikan 1 kolom */
