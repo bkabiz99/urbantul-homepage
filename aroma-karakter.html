@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aroma Karakter urBANtul</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="aroma-grid-style.css">
+    </head>
+<body>
+    <script src="layout.js"></script>
+
+    <main class="aroma-karakter-page-container">
+        <h1 class="main-page-title">Aroma Karakter</h1>
+        <div class="aroma-full-grid" id="karakterAromaGridFull">
+            </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <div id="aromaDetailModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal-button">&times;</span>
+            <div class="modal-body">
+                <img id="modalAromaImage" src="" alt="Aroma Image" class="modal-aroma-image">
+                <h3 id="modalNamaBesar" class="modal-aroma-title"></h3>
+                <p id="modalNamaKecil" class="modal-aroma-subtitle"></p>
+                <div class="modal-notes-section">
+                    <p class="modal-note-label">Top Note:</p>
+                    <p id="modalTopNote" class="modal-note-text"></p>
+                    <p class="modal-note-label">Middle Note:</p>
+                    <p id="modalMiddleNote" class="modal-note-text"></p>
+                    <p class="modal-note-label">Base Note:</p>
+                    <p id="modalBaseNote" class="modal-note-text"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="data/aromas_data.js"></script>
+    <script src="aromaClassifier.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,1085 @@
+/* --- CSS Global / Reset Dasar --- */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #FDF8F3;
+    color: #7e7e7e;
+    /* Tambahan untuk memberi ruang di atas agar konten tidak tertutup header sticky */
+    padding-top: 140px; /* Sesuaikan nilai ini jika tinggi header berubah. Ini perkiraan awal. */
+}
+
+/* Styling untuk ikon Hamburger Menu */
+.hamburger-menu-icon {
+    width: 30px;
+    height: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    padding: 5px;
+    box-sizing: content-box;
+}
+
+.hamburger-menu-icon .bar {
+    width: 100%;
+    height: 4px;
+    background-color: #7e7e7e;
+    border-radius: 2px;
+    transition: all 0.3s ease;
+}
+
+/* --- Perubahan untuk Header Sticky --- */
+.main-header {
+    position: fixed; /* Membuat header sticky */
+    top: 0; /* Menempel di bagian atas viewport */
+    width: 100%; /* Memastikan header mengambil lebar penuh */
+    z-index: 1000; /* Memastikan header berada di atas elemen lain */
+    background-color: #FFFFFF; /* Penting agar konten di bawahnya tidak terlihat saat digulir */
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1); /* Tambahkan bayangan untuk efek elevasi */
+    box-sizing: border-box; /* Pastikan padding dan border tidak menambah lebar */
+}
+
+/* Penyesuaian tata letak header-top */
+.main-header .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    /* background-color: #FFFFFF; <-- Dipindahkan ke .main-header */
+    /* box-shadow: 0 2px 4px rgba(0,0,0,0.1); <-- Dipindahkan ke .main-header */
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+/* Penyesuaian header-left agar hamburger dan logo berdampingan */
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Pastikan logo urBANtul tidak terlalu besar */
+.logo h1 {
+    font-size: 1.8em;
+    margin: 0;
+    color: #7e7e7e;
+}
+
+/* Menggeser promo banner dan main nav ke kanan atau tengah atas */
+.promo-banner {
+    background-color: #ff9a15;
+    color: #FFFFFF;
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 14px;
+    white-space: nowrap;
+    margin: 5px 0;
+    flex-grow: 1;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.main-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 15px;
+}
+
+.main-nav a {
+    text-decoration: none;
+    color: #7e7e7e;
+    font-weight: bold;
+    padding: 8px 12px;
+    border-radius: 20px;
+    background-color: #F5F5DC;
+    transition: background-color 0.3s ease;
+}
+
+.main-nav a:hover {
+    background-color: #ff9a15;
+    color: #FFFFFF;
+}
+
+/* Penyesuaian Search Section agar lebih lebar dan di tengah */
+.search-section {
+    display: flex;
+    justify-content: center;
+    padding: 10px 20px 20px;
+    background-color: #7e7e7e;
+    border-radius: 0 0 15px 15px; /* Tetap pertahankan sudut melengkung bawah */
+    /* margin-bottom: 20px; <-- Dihapus karena header sticky tidak memerlukan margin bawah internal */
+}
+
+.search-input {
+    width: 80%;
+    max-width: 600px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 25px;
+    font-size: 1em;
+    background-color: #FFFFFF;
+    color: #7e7e7e;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.search-button {
+    background-color: #ff9a15;
+    color: #FFFFFF;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 25px;
+    margin-left: 10px;
+    cursor: pointer;
+    font-size: 1.2em;
+    transition: background-color 0.3s ease;
+}
+
+.search-button:hover {
+    background-color: #FFB35C;
+}
+
+/* --- Styling untuk Overlay --- */
+.menu-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+
+/* Kelas untuk menampilkan overlay (akan ditambahkan/dihapus oleh JS) */
+.menu-overlay.active {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+/* --- Styling untuk Sidebar Menu --- */
+.sidebar-menu {
+    position: fixed;
+    top: 0;
+    left: -300px;
+    width: 300px;
+    height: 100%;
+    background-color: #FFFFFF;
+    box-shadow: 2px 0 5px rgba(0,0,0,0.2);
+    z-index: 1001; /* Z-index lebih tinggi dari header agar sidebar muncul di atas header */
+    transition: left 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Kelas untuk menampilkan sidebar */
+.sidebar-menu.open {
+    left: 0;
+}
+
+/* Header Sidebar */
+.sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background-color: #F5F5DC;
+    border-bottom: 1px solid #E6E6DC;
+}
+
+.sidebar-header h2 {
+    margin: 0;
+    font-size: 1.5em;
+    color: #7e7e7e;
+}
+
+.close-sidebar-button {
+    background: none;
+    border: none;
+    font-size: 2em;
+    cursor: pointer;
+    color: #7e7e7e;
+    padding: 0 10px;
+    transition: color 0.2s ease;
+}
+
+.close-sidebar-button:hover {
+    color: #ff9a15;
+}
+
+/* Navigasi Sidebar */
+.sidebar-nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex-grow: 1;
+}
+
+.sidebar-nav li {
+    margin-bottom: 5px;
+}
+
+.sidebar-nav .sidebar-link {
+    display: block;
+    padding: 15px 20px;
+    text-decoration: none;
+    color: #7e7e7e;
+    font-size: 1.1em;
+    font-weight: 500;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    margin: 0 15px 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.sidebar-nav .sidebar-link:hover {
+    background-color: #FDF8F3;
+    transform: translateX(5px);
+}
+
+/* --- Bagian Kategori Utama / Slider --- */
+.main-categories {
+    padding: 20px 10px;
+    margin-top: 20px; /* Pertahankan margin-top untuk memisahkan dari elemen di atasnya */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.main-categories h2 {
+    margin-bottom: 20px;
+    font-size: 20px;
+    color: #FFFFFF;
+    background-color: #7e7e7e;
+    padding: 5px 15px;
+    border-radius: 20px;
+    width: fit-content;
+}
+
+/* Styling untuk .category-grid (Default untuk Desktop/Layar Lebar) */
+.category-grid {
+    display: flex;
+    overflow-x: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding: 20px 0;
+    margin: 0 auto;
+    max-width: 100%;
+    justify-content: center;
+    gap: 20px;
+}
+/* Media Query untuk Layar Mobile (Lebar Maksimal 768px, bisa disesuaikan) */
+@media (max-width: 768px) {
+    .category-grid {
+        overflow-x: scroll;
+        justify-content: flex-start;
+        padding: 20px 10px;
+    }
+}
+
+.category-grid::-webkit-scrollbar {
+    display: none;
+}
+
+/* Ukuran kotak kategori */
+/* --- GABUNGAN .category-block YANG SUDAH BERSIH --- */
+.category-block {
+    flex-shrink: 0;
+    min-width: 220px;
+    height: 330px;
+    background-color: #F5F5DC;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 15px;
+    text-decoration: none;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    transform: scale(0.8);
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out, border 0.2s ease-in-out, z-index 0s ease-out;
+    position: relative;
+    z-index: 1;
+    cursor: pointer;
+    border: 2px solid transparent; 
+    box-sizing: border-box; 
+}
+
+/* --- Media Query untuk Layar PC (Lebar minimal 768px atau lebih) --- */
+@media (min-width: 768px) {
+    .main-categories {
+        padding: 20px;
+    }
+
+    .category-grid {
+        overflow-x: hidden;
+        justify-content: center;
+        width: auto;
+        max-width: 100%;
+        padding: 0;
+    }
+
+    .category-block {
+        transform: none;
+        font-size: 20px;
+    }
+}
+
+/* Wadah tiap item kategori */
+.category-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+
+/* Pembungkus teks di bawah gambar */
+.category-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 8px;
+    text-align: center;
+}
+
+/* Judul Kategori Utama */
+.category-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #333;
+}
+
+/* Sub-teks instruksi kecil di bawah judul */
+.category-subtitle {
+    font-size: 12px;
+    font-style: italic;
+    color: #777;
+    margin-top: 2px;
+}
+
+/* --- ATURAN UNTUK SEMUA KARTU KATEGORI DENGAN GAMBAR --- */
+.category-block.booster,
+.category-block.new-arrival,
+.category-block.timteng-eropa,
+.category-block.parfum-malam,
+.category-block.flash-sale {
+    font-size: 0;
+    line-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.category-block.booster img,
+.category-block.new-arrival img,
+.category-block.timteng-eropa img,
+.category-block.parfum-malam img,
+.category-block.flash-sale img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+/* --- Bagian Kelas Aroma Baru (Halaman Utama - 6 item horizontal scrollable) --- */
+.aroma-classes {
+    padding: 20px;
+    margin: 30px auto;
+    max-width: 960px;
+    background-color: #FFFFFF; /* Pastikan latar belakang section ini putih */
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.aroma-classes .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding: 0 10px;
+}
+
+.aroma-classes-title {
+    background-color: #7ED957;
+    border: 3px solid #6BAF4D;
+    padding: 10px 30px;
+    border-radius: 25px;
+    font-size: 24px;
+    color: #FFFFFF;
+    font-weight: bold;
+    margin: 0;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* Style tombol "More" di section-header */
+.aroma-classes .more-button {
+    background-color: #FF7F50;
+    color: #FFFFFF;
+    padding: 8px 15px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    transition: background-color 0.3s ease;
+}
+
+.aroma-classes .more-button:hover {
+    background-color: #E66A3D;
+}
+
+
+/* Grid untuk Halaman Utama (Horizontal Scrollable) */
+.aroma-classes-grid-main-page {
+    display: flex;
+    overflow-x: scroll;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px;
+    gap: 20px;
+}
+
+.aroma-classes-grid-main-page::-webkit-scrollbar {
+    display: none;
+}
+
+.aroma-class-item-main-page {
+    flex-shrink: 0;
+    min-width: 150px; /* Lebar setiap item (sesuaikan agar 6 item terlihat atau sesuai keinginan) */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    scroll-snap-align: start;
+    cursor: pointer; /* Menambahkan kursor pointer untuk indikasi interaktivitas */
+
+    /* Menambahkan background card putih tulang, shadow, dan transisi untuk efek hover */
+    background-color: #FDF8F3; /* Warna putih tulang untuk card background */
+    border-radius: 20px; /* Sudut membulat untuk keseluruhan item */
+    padding: 15px 10px; /* Padding di dalam card, sesuaikan jika perlu */
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08); /* Sedikit bayangan default */
+    border: 3px solid transparent; /* Border transparan default */
+    transition: transform 0.2s ease-in-out,
+                box-shadow 0.2s ease-in-out,
+                border-color 0.2s ease-in-out; /* Transisi untuk efek mulus */
+    box-sizing: border-box; /* Agar padding dan border tidak menambah ukuran */
+}
+.aroma-class-item-main-page:hover {
+    transform: translateY(-8px); /* Efek terangkat lebih tinggi saat hover */
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15); /* Bayangan lebih kuat saat hover */
+    border-color: #8BC34A; /* Warna hijau untuk border saat hover */
+}
+
+/* --- KODE CSS INI TELAH DIUBAH UNTUK GAMBAR (tetap dipertahankan seperti sebelumnya) --- */
+.aroma-class-box-main-page {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+    transform: rotate(45deg); /* Tetap dipertahankan jika ingin efek diamond */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    margin-bottom: 10px;
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    overflow: hidden; /* Penting untuk memastikan gambar terpotong sesuai bentuk diamond */}
+/* --- AKHIR PERUBAHAN KODE CSS --- */
+
+.aroma-class-name-main-page {
+    margin: 0;
+    font-size: 14px;
+    font-weight: bold;
+    color: #7e7e7e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+/* --- Bagian Karakter Aroma (sudah ada) --- */
+.karakter-aroma-section {
+    padding: 20px;
+    margin: 30px auto;
+    max-width: 960px;
+    background-color: #FFFFFF;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+/* Menggunakan style dari .aroma-section */
+.karakter-aroma-section .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding: 0 10px;
+}
+.karakter-aroma-section h2 {
+    font-size: 26px;
+    color: #4a4a4a;
+    margin: 0;
+}
+.karakter-aroma-section .more-button {
+    background-color: #FF7F50;
+    color: #FFFFFF;
+    padding: 8px 15px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    transition: background-color 0.3s ease;
+}
+.karakter-aroma-section .more-button:hover {
+    background-color: #E66A3D;
+}
+.karakter-aroma-section .aroma-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 20px;
+    justify-content: center;
+    padding: 10px;
+}
+/* Jika Anda memiliki style khusus untuk item di karakter-aroma-section, tambahkan di sini */
+
+
+/* --- Bagian Aroma Inspired (sudah ada) --- */
+.inspired-aroma-section {
+    padding: 20px;
+    margin: 30px auto;
+    max-width: 960px;
+    background-color: #FFFFFF;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+/* Menggunakan style dari .aroma-section */
+.inspired-aroma-section .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding: 0 10px;
+}
+.inspired-aroma-section h2 {
+    font-size: 26px;
+    color: #4a4a4a;
+    margin: 0;
+}
+.inspired-aroma-section .more-button {
+    background-color: #FF7F50;
+    color: #FFFFFF;
+    padding: 8px 15px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    transition: background-color 0.3s ease;
+}
+.inspired-aroma-section .more-button:hover {
+    background-color: #E66A3D;
+}
+.inspired-aroma-section .aroma-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 20px;
+    justify-content: center;
+    padding: 10px;
+}
+
+/* Penyesuaian card aroma untuk index.html */
+.aroma-section .aroma-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 10px;
+    border-radius: 15px;
+    background-color: #F8F8F8;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    overflow: hidden;
+}
+
+.aroma-section .aroma-icon {
+    width: 100%;
+    height: 100px;
+    background-color: #D3D3D3;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    background-size: cover;
+    background-position: center;
+}
+
+.aroma-section .aroma-name {
+    font-size: 14px;
+    color: #7e7e7e;
+    font-weight: bold;
+    margin: 0;
+    text-transform: capitalize;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+
+/* --- Bagian Best Seller (Disesuaikan agar Mirip Aroma Inspired) --- */
+.best-sellers {
+    padding: 20px;
+    margin: 30px auto;
+    max-width: 960px;
+    background-color: #FFFFFF;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.best-sellers .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding: 0 10px;
+}
+
+.best-sellers h2 {
+    margin: 0;
+    font-size: 26px;
+    color: #4a4a4a;
+}
+
+.best-sellers .more-button {
+    background-color: #FF7F50;
+    color: #FFFFFF;
+    padding: 8px 15px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    transition: background-color 0.3s ease;
+}
+
+.best-sellers .more-button:hover {
+    background-color: #E66A3D;
+}
+
+/* Styling untuk product-grid (BEST SELLER) - Tetap 6 kolom */
+.best-sellers .product-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 20px;
+    justify-content: center;
+    padding: 10px;
+}
+
+/* Styling untuk product-card (BEST SELLER) - Disamakan dengan aroma-card */
+.product-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 10px;
+    border-radius: 15px;
+    background-color: #F8F8F8;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    overflow: hidden;
+}
+
+/* Styling untuk gambar di product-card - Disamakan dengan aroma-icon */
+.product-card .product-image {
+    width: 100%;
+    height: 100px;
+    background-color: #D3D3D3;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    background-size: cover;
+    background-position: center;
+}
+
+/* Styling untuk nama produk di product-card - Disamakan dengan aroma-name */
+.product-card .product-name {
+    margin: 0;
+    font-size: 14px;
+    color: #7e7e7e;
+    font-weight: bold;
+    text-transform: capitalize;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+
+/* --- Media Queries Responsif untuk GRIDS (Aroma & Best Seller) --- */
+
+/* Untuk layar antara 993px dan 1200px */
+@media (max-width: 1200px) { 
+    .inspired-aroma-section .aroma-grid,
+    .karakter-aroma-section .aroma-grid, /* Terapkan ke karakter aroma juga */
+    .best-sellers .product-grid {
+        grid-template-columns: repeat(5, 1fr);
+    }
+}
+
+/* Untuk layar antara 769px dan 992px */
+@media (max-width: 992px) { 
+    .inspired-aroma-section .aroma-grid,
+    .karakter-aroma-section .aroma-grid, /* Terapkan ke karakter aroma juga */
+    .best-sellers .product-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+    }
+    .aroma-section .aroma-icon, /* Berlaku untuk inspired dan karakter */
+    .product-card .product-image {
+        height: 80px;
+    }
+    .aroma-section .aroma-name,
+    .product-card .product-name {
+        font-size: 13px;
+    }
+}
+
+/* Untuk tablet dan layar kecil lainnya (sampai 768px) */
+@media (max-width: 768px) { 
+    /* Sesuaikan padding-top body untuk mobile jika header menyusut */
+    body {
+        padding-top: 130px; /* Nilai perkiraan, bisa disesuaikan */
+    }
+
+    .inspired-aroma-section,
+    .karakter-aroma-section, /* Terapkan ke karakter aroma juga */
+    .best-sellers {
+        padding: 15px;
+        margin: 20px auto;
+    }
+    .inspired-aroma-section h2,
+    .karakter-aroma-section h2, /* Terapkan ke karakter aroma juga */
+    .best-sellers h2 {
+        font-size: 22px;
+    }
+    .inspired-aroma-section .more-button,
+    .karakter-aroma-section .more-button, /* Terapkan ke karakter aroma juga */
+    .best-sellers .more-button {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+    .inspired-aroma-section .aroma-grid,
+    .karakter-aroma-section .aroma-grid, /* Terapkan ke karakter aroma juga */
+    .best-sellers .product-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+    .aroma-section .aroma-icon,
+    .product-card .product-image {
+        height: 70px;
+    }
+    .aroma-section .aroma-name,
+    .product-card .product-name {
+        font-size: 12px;
+    }
+}
+
+/* Untuk ponsel kecil (sampai 480px) */
+@media (max-width: 480px) { 
+    /* Sesuaikan padding-top body lebih lanjut jika diperlukan */
+    body {
+        padding-top: 120px; /* Nilai perkiraan, bisa disesuaikan */
+    }
+
+    .inspired-aroma-section .aroma-grid,
+    .karakter-aroma-section .aroma-grid, /* Terapkan ke karakter aroma juga */
+    .best-sellers .product-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+    }
+    .aroma-section .aroma-icon,
+    .product-card .product-image {
+        height: 60px;
+    }
+    .aroma-section .aroma-name,
+    .product-card .product-name {
+        font-size: 11px;
+    }
+}
+
+/* --- Tambahan: Efek Interaksi untuk Kategori Utama di index.html --- */
+/* Targetkan semua .category-block */
+
+.category-block:hover {
+    transform: translateY(-5px); /* Efek naik sedikit */
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); /* Efek bayangan lebih tebal */
+    border-color: #ff9a15; /* Contoh: border oranye saat di-hover */
+    /* Anda bisa juga tambahkan sedikit perubahan warna latar belakang jika mau */
+    /* background-color: #F8F8F8; */
+    z-index: 2; /* Agar elemen yang di-hover terlihat di atas */
+}
+
+/* Jika ada link <a> di dalam category-block, pastikan juga memiliki kursor pointer */
+.category-block a {
+    cursor: pointer;
+}
+
+/* Optional: Untuk elemen lain yang juga interaktif, seperti product-card dan aroma-card (di halaman utama) */
+/* Cek apakah elemen ini juga ingin diberi efek yang sama */
+.product-card,
+.aroma-section .aroma-card { /* Jika aroma-card di index.html memiliki class ini */
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    cursor: pointer;
+    border: 1px solid transparent; /* Atau disesuaikan dengan border yang sudah ada */
+}
+
+.product-card:hover,
+.aroma-section .aroma-card:hover {
+    transform: translateY(-3px); /* Naik sedikit */
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15); /* Bayangan */
+    border-color: #7ED957; /* Contoh: border hijau saat hover */
+}
+
+/* --- Bagian Footer Website --- */
+.main-footer {
+    background-color: #333;
+    color: #fff;
+    padding: 20px 15px;
+    text-align: center;
+    font-size: 14px;
+    margin-top: 30px; /* Biarkan margin-top agar ada jarak dengan konten di atasnya */
+    /* Hapus properti sticky dari sini */
+    /* position: sticky; */
+    /* bottom: 0; */
+    /* width: 100%; */
+    /* z-index: 990; */
+    /* box-shadow: 0 -2px 10px rgba(0,0,0,0.2); */
+    /* box-sizing: border-box; */
+    /* margin-top: auto; */
+}
+
+.main-footer p {
+    margin: 5px 0;
+    line-height: 1.5;
+}
+
+.main-footer a {
+    color: #8BC34A;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.main-footer a:hover {
+    text-decoration: underline;
+}
+
+/* Media Query untuk mengatur padding-top body pada layar lebih lebar */
+@media (min-width: 768px) {
+    body {
+        padding-top: 140px; /* Nilai padding-top yang disesuaikan untuk desktop, sesuaikan jika tinggi header desktop berbeda */
+    }
+}
+
+/* =========================================================
+   GLOBAL LIVE SEARCH DROPDOWN & DETAIL MODAL
+   ========================================================= */
+.search-section {
+    position: relative; /* Jangkar posisi untuk dropdown */
+}
+
+.global-search-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% - 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 650px;
+    max-height: 420px;
+    overflow-y: auto;
+    background-color: #FFFFFF;
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    z-index: 1050;
+    border: 2px solid #e6dfd5;
+    padding: 8px;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.global-search-dropdown.active {
+    display: block;
+}
+
+.search-dropdown-header {
+    font-size: 12px;
+    color: #7e7e7e;
+    padding: 6px 12px;
+    border-bottom: 1px solid #f0ebe3;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    border-bottom: 1px solid #f7f4ef;
+}
+
+.search-result-item:last-child {
+    border-bottom: none;
+}
+
+.search-result-item:hover {
+    background-color: #FDF8F3;
+}
+
+.search-result-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    object-fit: cover;
+    background-color: #ececec;
+    flex-shrink: 0;
+}
+
+.search-result-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.search-result-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
+    flex-wrap: wrap;
+}
+
+.search-result-name {
+    font-size: 14px;
+    font-weight: bold;
+    color: #333;
+    margin: 0;
+}
+
+.search-badge {
+    font-size: 10px;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 10px;
+    color: #FFFFFF;
+    text-transform: uppercase;
+}
+
+.search-badge.inspired {
+    background-color: #8BC34A;
+}
+
+.search-badge.karakter {
+    background-color: #ff9a15;
+}
+
+.search-result-sub {
+    font-size: 12px;
+    color: #7e7e7e;
+    margin: 0 0 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.search-result-meta {
+    font-size: 11px;
+    color: #555;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.search-empty-state {
+    padding: 20px;
+    text-align: center;
+    font-size: 14px;
+    color: #7e7e7e;
+}
+
+/* Modal Detail Global (otomatis dipakai saat klik hasil search) */
+.global-search-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    z-index: 1100;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.global-search-modal-overlay.active {
+    display: flex;
+}
+
+.global-search-modal-box {
+    background-color: #FDF8F3;
+    border-radius: 20px;
+    padding: 25px;
+    width: 100%;
+    max-width: 440px;
+    position: relative;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.global-search-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    background: none;
+    border: none;
+    font-size: 28px;
+    font-weight: bold;
+    color: #888;
+    cursor: pointer;
+}
+
+.global-search-modal-close:hover {
+    color: #333;
+}
+
+.global-search-modal-img {
+    width: 160px;
+    height: 160px;
+    object-fit: cover;
+    border-radius: 15px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.global-search-modal-notes {
+    background-color: #E8F5E9;
+    border-radius: 14px;
+    padding: 16px;
+    text-align: left;
+    margin-top: 15px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #333;
+}
+
+.global-search-modal-notes p {
+    margin: 0 0 10px 0;
+}
+
+.global-search-modal-notes p:last-child {
+    margin-bottom: 0;
+}

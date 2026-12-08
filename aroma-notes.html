@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelas Aroma Detail - urBANtul</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="aroma-notes-style.css">
+    <style>
+        /* Override margin untuk bagian utama di halaman detail */
+        .aroma-classes-detail-page {
+            margin-top: 20px; /* Sedikit lebih atas dari margin default 30px auto */
+        }
+    </style>
+</head>
+<body>
+    <script src="layout.js"></script>
+
+    <main class="aroma-classes-page-container">
+        <h1 class="page-main-title">KELAS AROMA</h1>
+        <div class="aroma-classes-grid">
+            <div class="class-card" data-category="Citrus">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Jeruk</div>
+            </div>
+            <div class="class-card" data-category="Fruity">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Buah - buahan</div>
+            </div>
+            <div class="class-card" data-category="Floral">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Bunga</div>
+            </div>
+            <div class="class-card" data-category="Aromatic/Herbal">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Herbal</div>
+            </div>
+            <div class="class-card" data-category="Spicy">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Rempah</div>
+            </div>
+            <div class="class-card" data-category="Sweet/Gourmand">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Manis</div>
+            </div>
+            <div class="class-card" data-category="Woody">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Kayu - kayuan</div>
+            </div>
+            <div class="class-card" data-category="Resin/Balsamic">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Resin & Balsam</div>
+            </div>
+            <div class="class-card" data-category="Musk/Amber">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Hewan</div>
+            </div>
+            <div class="class-card" data-category="Coffee/Tobacco">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Minuman</div>
+            </div>
+            <div class="class-card" data-category="Green">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Aroma Alam</div>
+            </div>
+            <div class="class-card" data-category="Oud">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Oud</div>
+            </div>
+            <div class="class-card" data-category="Miscellaneous">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Lain-lain</div>
+            </div>
+            <div class="class-card" data-category="Fresh/Clean">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Segar & Bersih</div>
+            </div>
+            <div class="class-card" data-category="Leather">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Kulit</div>
+            </div>
+            <div class="class-card" data-category="Powdery">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Bedak</div>
+            </div>
+            <div class="class-card" data-category="Aquatic/Ozonic">
+                <div class="class-block"></div>
+                <div class="class-name-banner">Akuatik & Ozonic</div>
+            </div>
+        </div>
+
+        <div id="aroma-display-container" class="aroma-classes-detail-page">
+            <h2>Pilih kategori di atas untuk melihat aromanya</h2>
+            <p>Aroma akan muncul di sini.</p>
+        </div>
+    </main>
+<div id="aroma-popup-overlay" class="aroma-popup-overlay">
+    <div id="aroma-popup-content" class="aroma-popup-content">
+        <button class="close-popup-button">&times;</button>
+        <h3 id="popup-title"></h3>
+        <div class="popup-search-wrap">
+            <input type="search" id="popup-search" class="popup-search-input" placeholder="Cari nama aroma atau note..." autocomplete="off">
+            <p id="popup-count" class="popup-count"></p>
+        </div>
+        <div id="aroma-list-container" class="aroma-list-container">
+            </div>
+    </div>
+</div>
+    <div id="site-footer"></div>
+
+    <script src="data/aromas_data.js"></script>
+    <script src="aromaClassifier.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

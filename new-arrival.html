@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>new-arrival Parfum - urBANtul</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="new-arrival-style.css"> <style>
+        /* Anda bisa menambahkan atau override gaya di sini jika diperlukan khusus untuk new-arrival.html */
+        /* Misalnya, jika ada penyesuaian margin untuk main content di halaman ini */
+        .new-arrival-page-container {
+            margin-top: 20px; /* Contoh: Sedikit lebih atas dari margin default */
+            /* max-width: 960px; /* Sesuaikan dengan layout keseluruhan website Anda */
+            /* margin-left: auto; */
+            /* margin-right: auto; */
+            /* padding: 0 15px; */
+        }
+
+        /* Jika ada override untuk padding page-main-title di halaman ini */
+        .new-arrival-page-container .page-main-title {
+            margin-top: 20px; /* Sesuaikan jarak dari header */
+            margin-bottom: 30px; /* Jarak ke grid card */
+        }
+    </style>
+</head>
+<body>
+    <script src="layout.js"></script>
+
+    <main class="new-arrival-page-container">
+        <h1 class="page-main-title">AROMA NEW ARRIVAL</h1>
+
+        <section class="new-arrival-cards-section">
+            <!--kontainer ini kosong, ntar biar JS nya ae yang ambil yak-->
+            <div class="new-arrival-grid" id="newArrivalContainer">
+                <p>Memuat daftar aroma New Arrival.....</p>
+            </div>
+        </section>
+    </main>
+
+     <div id="site-footer"></div>
+
+    <script src="data/aromas_data.js"></script>
+    <script src="script.js"></script>
+    <script src="aromaClassifier.js"></script>
+</body>
+</html>

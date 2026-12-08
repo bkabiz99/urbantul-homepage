@@ -1,0 +1,9 @@
+# Video besar (GitHub membatasi file 100 MB). Hapus baris ini kalau videonya memang mau diunggah.
+*.mp4
+*.MOV
+*.mov
+
+# File sistem
+.DS_Store
+Thumbs.db
+desktop.ini

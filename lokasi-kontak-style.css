@@ -1,0 +1,170 @@
+/* --- Styling Halaman Lokasi & Kontak --- */
+
+.lokasi-page-container {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 30px 20px;
+    background-color: #FDF8F3;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.lokasi-main-title {
+    font-size: 28px;
+    font-weight: bold;
+    color: #FFFFFF;
+    background-color: #fe9843;
+    padding: 10px 35px;
+    border-radius: 30px;
+    width: fit-content;
+    margin: 20px auto 30px auto;
+    text-transform: uppercase;
+    text-align: center;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.lokasi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.lokasi-card {
+    background-color: #FFFFFF;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    color: #555;
+    line-height: 1.5;
+}
+
+.lokasi-card-lebar {
+    grid-column: 1 / -1;
+}
+
+.lokasi-card h2 {
+    margin: 0 0 12px 0;
+    font-size: 20px;
+    color: #7e7e7e;
+}
+
+.lokasi-card p {
+    margin: 0 0 12px 0;
+}
+
+.lokasi-phone {
+    font-weight: bold;
+    color: #fe9843;
+    text-decoration: none;
+    word-break: break-word;
+}
+
+.lokasi-phone:hover {
+    text-decoration: underline;
+}
+
+.lokasi-button {
+    display: inline-block;
+    background-color: #ff9a15;
+    color: #FFFFFF;
+    font-weight: bold;
+    text-decoration: none;
+    padding: 10px 22px;
+    border-radius: 25px;
+    transition: background-color 0.3s ease;
+}
+
+.lokasi-button:hover {
+    background-color: #e68a10;
+}
+
+.lokasi-button.hijau {
+    background-color: #8BC34A;
+}
+
+.lokasi-button.hijau:hover {
+    background-color: #7cb342;
+}
+
+/* Jam operasional */
+.status-buka {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 15px;
+    font-weight: bold;
+    font-size: 14px;
+    color: #FFFFFF;
+    background-color: #a0a0a0;
+}
+
+.status-buka.buka { background-color: #8BC34A; }
+.status-buka.tutup { background-color: #e57373; }
+
+.jam-tabel {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 5px;
+}
+
+.jam-tabel td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #eee;
+}
+
+.jam-tabel td:last-child {
+    text-align: right;
+}
+
+.jam-tabel tr.hari-ini td {
+    background-color: #FFF3E0;
+    font-weight: bold;
+    color: #333;
+}
+
+/* Peta */
+.lokasi-peta {
+    margin-top: 20px;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.lokasi-peta iframe {
+    display: block;
+    width: 100%;
+    height: 350px;
+    border: 0;
+}
+
+/* Responsif */
+@media (max-width: 768px) {
+    .lokasi-page-container {
+        margin: 15px auto;
+        padding: 20px 15px;
+    }
+    .lokasi-main-title {
+        font-size: 22px;
+        padding: 8px 25px;
+    }
+    .lokasi-grid {
+        grid-template-columns: 1fr;
+    }
+    .lokasi-peta iframe {
+        height: 280px;
+    }
+}
+
+/* Baris tombol (WhatsApp + Telepon) */
+.lokasi-button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.lokasi-button.wa {
+    background-color: #25D366;
+}
+
+.lokasi-button.wa:hover {
+    background-color: #1ebe5b;
+}
