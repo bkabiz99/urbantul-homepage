@@ -1,13 +1,15 @@
-# urBANtul — Katalog Parfum Urban Perfume Point Bantul
+# urBANtul — Katalog Parfum & Dashboard Analisa Urban Perfume Point Bantul
 
-Website katalog parfum untuk toko **urBANtul**, cabang Bantul dari **Urban Perfume Point**.
+Website katalog parfum sekaligus purwarupa **Dashboard Kepala Toko & Analisa Penjualan** untuk toko **urBANtul**, cabang Bantul dari **Urban Perfume Point**.
 Dibuat dengan HTML, CSS, dan JavaScript murni (tanpa framework dan tanpa proses build).
 
 > **Catatan:** ini proyek portofolio pribadi, **bukan situs resmi** Urban Perfume Point.
 > Nama, alamat, dan informasi cabang diambil dari sumber publik untuk keperluan demo.
+> **Privasi Data:** seluruh data transaksi penjualan yang ditampilkan pada Dashboard (Desember 2026) adalah **data simulasi (*dummy*)** yang di-generate secara acak untuk keperluan demonstrasi aplikasi, **bukan data asli perusahaan/toko**.
 
 ## Fitur
 
+### Katalog & Halaman Publik
 - **Kelas Aroma** (`aroma-notes.html`): 17 kategori aroma. Klik satu kategori untuk membuka popup berisi aroma-aroma di kategori itu (grid, urut dari yang paling relevan, ada kotak cari). Kotak Kelas Aroma di beranda ikut membuka popup yang sama.
 - **Aroma Karakter dan Aroma Inspired**: dua kelas parfum dengan harga dan kualitas berbeda. Klik aroma untuk melihat gambar dan notes (Top, Middle, Base).
 - **Pencarian di header**: mencari di semua aroma (nama, kelas aroma, dan notes), hasilnya bisa dipilih dengan mouse atau keyboard dan langsung membuka detail aroma.
@@ -17,50 +19,15 @@ Dibuat dengan HTML, CSS, dan JavaScript murni (tanpa framework dan tanpa proses 
 - **Tentang Kami** dan **Urban Perfume Point** (daftar cabang).
 - **Layout bersama** (`layout.js`): sidebar, header, dan footer ditulis sekali, dipasang otomatis di semua halaman.
 
-## Cara menjalankan
+### Dashboard Kepala Toko & Analisa Penjualan (`dashboard.html`)
+- **Rekap Pendapatan & Shift** (`dashboard-revenue.js`): grafik interaktif (Chart.js) dan tabel harian per shift (**Pagi 08–13**, **Siang 13–18**, **Malam 18–23+**) lengkap dengan target harian/bulanan, persentase capaian, serta filter kategori (**Total Pendapatan, Booster/BO, Parfum Malam/PM, Flash Sale/FS, New Arrival/NA, dan Timteng & Eropa/TE**).
+- **Pencapaian Konsultan & Target Detail**: klasemen poin berbobot, progress bar target volume (ml) & nota, serta aturan target custom per individu atau seragam.
+- **Katalog Promo & Input Parfum Baru**: penambahan parfum baru (otomatis berstatus NA hingga akhir bulan berikutnya) serta pengelolaan daftar FS, TE, dan NA yang tersimpan di `localStorage`.
+- **Manajemen Tim, Riwayat Transaksi & Stok Botol**: pengaturan peran staf, ekspor laporan ke CSV, serta kontrol stok fisik botol.
 
-Tidak perlu instalasi. Buka `index.html` di browser, atau gunakan ekstensi *Live Server* di VS Code.
+## Ngecek data dan gambar sebelum upload
 
-## Struktur folder
+Ada alat bantu kecil di `tools/cek-proyek.js` (butuh Node.js). Jalanin dari folder proyek:
 
-```
-index.html, aroma-*.html, ...   halaman-halaman situs
-layout.js                       sidebar, header, footer (satu tempat untuk semua halaman)
-script.js                       sidebar, popup detail aroma, pencarian header, best seller
-aromaClassifier.js              klasifikasi aroma ke kelas + logika halaman promo
-style.css, *-style.css          gaya umum dan gaya per halaman
-template-halaman.html           kerangka untuk membuat halaman baru
-data/
-  aromas_data.js                data aroma Karakter, Inspired, dan best seller beranda
-  best_sellers_list.js          daftar best seller untuk halaman Best Seller
-assets/                         gambar (aroma, ikon kelas, best seller, about-us, dll.)
-```
-
-## Cara kerja singkat
-
-**Data aroma** ada di `data/aromas_data.js`. Setiap aroma berisi nomor, nama besar, nama kecil, dan notes:
-
-```js
-{ no: 4, namaBesar: "Full Moon", namaKecil: "Anna Sui Dream",
-  topNote: "Nektarin, Jeruk Mandarin, Jeruk Pahit, Bergamot",
-  middleNote: "...", baseNote: "Vanila Tahiti, Musk, Pala, ..." }
-```
-
-**Klasifikasi aroma.** Setiap note dipetakan ke satu kelas lewat kamus `noteCategoryMap` di `aromaClassifier.js`
-(daftar note-nya mengacu pada pengelompokan Fragrantica, diterjemahkan ke Bahasa Indonesia).
-Kelas sebuah aroma ditentukan dari jumlah note per kelas; note yang sama dihitung sekali per aroma.
-Mengubah kelas sebuah note cukup dengan mengedit satu baris di kamus itu.
-
-**Halaman promo** (Booster, Flash Sale, New Arrival, Timteng-Eropa, Parfum Malam) berupa daftar nomor aroma di
-`aromaClassifier.js`; kartunya dibuat otomatis dari data. Menambah aroma ke promo = menambah satu baris.
-
-**Halaman baru:** salin `template-halaman.html`, ubah isinya. Menu sidebar diatur di bagian `MENU` pada `layout.js`.
-
-## Sumber dan catatan
-
-- Notes aroma bersumber dari Fragrantica dan sudah diterjemahkan ke Bahasa Indonesia.
-- Foto dan ulasan pelanggan di halaman Tentang Kami berasal dari toko dan ulasan Google Maps; ganti dengan dokumentasi sendiri sebelum dipublikasikan.
-
-## Tangkapan layar
-
-_Tambahkan tangkapan layar di sini (beranda, Kelas Aroma, popup, Lokasi & Kontak)._
+```bash
+node tools/cek-proyek.js
