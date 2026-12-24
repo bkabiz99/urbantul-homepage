@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Kepala Toko &amp; Analisa Penjualan — urBANtul</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="dashboard-style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <script src="layout.js"></script>
+
+    <main class="dash-wrapper" id="dashMainRoot"></main>
+
+    <div id="site-footer"></div>
+
+    <<script src="store_config.js"></script>
+    <script src="data/aromas_data.js"></script>
+    <script src="aromaClassifier.js"></script>
+    <script src="salesTargets.js"></script>
+    <script src="script.js"></script>
+    <script src="december_orders.js"></script>
+    <script src="dashboard-revenue.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const root = document.getElementById('dashMainRoot');
+            if (!window.UPP) return;
+
+            const STAFF_ROSTER_KEY = 'upp_consultants_v1';
+            const DETAILED_TARGET_RULES_KEY = 'upp_detailed_target_rules_v1';
+
+            const ROLE_OPTIONS = [
+                'Kepala Toko',
+                'Asisten Kepala Toko',
+                'Kasir',
+                'Konsultan',
+                'Lainnya'
+            ];
+
+            const ROLE_PRIORITY = {
+                'Kepala Toko': 1,
+                'Asisten Kepala Toko': 2,
+                'Kasir': 3,
+                'Konsultan': 4,
+                'Lainnya': 5
+            };
+
+            const DETAILED_TARGET_TYPES = [
+                { id: 'BO', label: 'BO (Booster)' },
+                { id: 'NA', label: 'NA (New Arrival)' },
+                { id: 'PM', label: 'PM (Parfum Malam)' },
+                { id: 'TE', label: 'TE (Timteng & Eropa)' },
+                { id: 'FS', label: 'FS (Flash Sale)' },
+                { id: 'Karakter', label: 'Karakter (30/50/100ml)' }
+            ];
+
+            const DETAILED_TARGET_MODES = [
+                'Reguler / NA',
+                'Reguler',
+                'Promo / Paket'
+            ];
+
+            const KARAKTER_QUALITY_OPTIONS = [
+                { id: 'all', label: 'Semua Kualitas' },
+                { id: 'Limpida / Serena', label: 'Limpida / Serena' },
+                { id: 'Limpida', label: 'Limpida' },
+                { id: 'Serena', label: 'Serena' },
+                { id: 'Tinca', label: 'Tinca' },
+                { id: 'Mera', label: 'Mera' }
+            ];
+
+            let detailTargetUiState = {
+                scopeMode: 'all', // 'all' | 'individual'
+                selectedStaffId: '',
+                viewFilterMember: 'all', // 'all' | '__global__' | <staffId>
+                targetType: 'BO',
+                modeLabel: 'Reguler / NA',
+                karakterVolume: '30', // 'all' | '30' | '50' | '100'
+                karakterQuality: 'Limpida / Serena',
+                targetBottles: 5,
+                targetMl: 0
+            };
+
+            function sortStaffRoster(list) {
+                return [...list].sort((a, b) => {
+                    const rankA = ROLE_PRIORITY[a.roleTitle || 'Konsultan'] || 99;
+                    const rankB = ROLE_PRIORITY[b.roleTitle || 'Konsultan'] || 99;
+                    if (rankA !== rankB) return rankA - rankB;
+                    return String(a.name || '').trim().localeCompare(
+                        String(b.name || '').trim(),
+                        'id',
+                        { sensitivity: 'base' }
+                    );
+                });
+            }
+
+            function loadStaffRoster() {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(STAFF_ROSTER_KEY) || '[]');
+                    if (!Array.isArray(parsed)) return [];
+                    return sortStaffRoster(parsed.map(m => ({
+                        ...m,
+                        roleTitle: m.roleTitle || 'Konsultan'
+                    })));
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveStaffRoster(list) {
+                localStorage.setItem(STAFF_ROSTER_KEY, JSON.stringify(sortStaffRoster(list)));
+            }
+
+            function loadDetailedTargetRules() {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(DETAILED_TARGET_RULES_KEY) || '[]');
+                    return Array.isArray(raw) ? raw : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveDetailedTargetRules(rules) {
+                localStorage.setItem(DETAILED_TARGET_RULES_KEY, JSON.stringify(rules));
+                if (window.UPP_TARGETS && typeof window.UPP_TARGETS.setDetailedRules === 'function') {
+                    window.UPP_TARGETS.setDetailedRules(rules);
+                }
+            }
+
+            function upsertDetailedTargetRule(rule) {
+                const rules = loadDetailedTargetRules();
+                const idx = rules.findIndex(r =>
+                    r.scope === rule.scope &&
+                    (r.staffId || '') === (rule.staffId || '') &&
+                    r.targetType === rule.targetType &&
+                    r.modeLabel === rule.modeLabel &&
+                    (r.karakterVolume || 'all') === (rule.karakterVolume || 'all') &&
+                    (r.karakterQuality || 'all') === (rule.karakterQuality || 'all')
+                );
+                if (idx !== -1) {
+                    rules[idx] = rule;
+                } else {
+                    rules.push(rule);
+                }
+                saveDetailedTargetRules(rules);
+            }
+
+            function deleteDetailedTargetRule(ruleId) {
+                const next = loadDetailedTargetRules().filter(r => r.id !== ruleId);
+                saveDetailedTargetRules(next);
+            }
+
+            function matchesKarakterQuality(itemQuality, filterQuality) {
+                const q = String(itemQuality || '').trim().toLowerCase();
+                const f = String(filterQuality || 'all').trim().toLowerCase();
+                if (!f || f === 'all' || f === 'semua kualitas') return true;
+                if (f === 'limpida / serena' || f === 'limpida/serena') {
+                    return q === 'limpida' || q === 'serena';
+                }
+                return q === f;
+            }
+
+            function classifyItemForDetailType(it) {
+                const catRaw = String(it.category || '').toLowerCase();
+                const nameRaw = String(it.aromaName || it.name || '').toLowerCase();
+                const noteRaw = String(it.notesPromo || '').toLowerCase();
+                const vol = Number(it.volumeMl) || 0;
+                const tags = Array.isArray(it.tags) ? it.tags.map(t => String(t).toLowerCase()) : [];
+
+                if (catRaw === 'bo' || catRaw === 'booster' || nameRaw.includes('booster') || /\bbo[1-4]\b/.test(nameRaw)) {
+                    return 'BO';
+                }
+                if (catRaw === 'pm' || catRaw === 'malam' || nameRaw.includes('parfum malam') || nameRaw.includes('paket malam')) {
+                    return 'PM';
+                }
+                if (catRaw === 'fs' || catRaw.startsWith('flashsale') || nameRaw.includes('flash sale') || /\bfs\b/.test(nameRaw)) {
+                    return 'FS';
+                }
+                if (catRaw === 'te' || catRaw.startsWith('timteng') || tags.includes('te') || noteRaw.includes('timteng') || /\bte\b/.test(nameRaw)) {
+                    return 'TE';
+                }
+                if (catRaw === 'na' || tags.includes('na') || nameRaw.includes('new arrival') || noteRaw.includes('na')) {
+                    return 'NA';
+                }
+                if ((catRaw === 'karakter' || nameRaw.includes('karakter')) && [30, 50, 100].includes(vol)) {
+                    return 'Karakter';
+                }
+                return null;
+            }
+
+            function itemMatchesRule(it, rule) {
+                const typeKey = classifyItemForDetailType(it);
+                if (typeKey !== rule.targetType) return false;
+                if (rule.targetType === 'Karakter') {
+                    const vol = Number(it.volumeMl) || 0;
+                    if (rule.karakterVolume && rule.karakterVolume !== 'all') {
+                        if (vol !== Number(rule.karakterVolume)) return false;
+                    }
+                    if (!matchesKarakterQuality(it.quality, rule.karakterQuality)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            function getOrderServerName(ord) {
+                const fullSrv = String(ord.consultantName || '').trim();
+                return String(ord.servedByName || fullSrv.split(' (')[0] || '').trim().toLowerCase();
+            }
+
+            function calcPercent(actual, target) {
+                if (!target || target <= 0) return 0;
+                return Math.min(100, Math.round((actual / target) * 100));
+            }
+
+            function buildProgressBarHtml(label, actual, target, unit) {
+                if (!target || target <= 0) return '';
+                const pct = calcPercent(actual, target);
+                const rawPct = Math.round((actual / target) * 100);
+                const isDone = rawPct >= 100;
+                return `
+                    <div style="margin-top:7px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#231F1D;margin-bottom:3px;">
+                            <span>${escHtml(label)}: <strong>${actual}</strong> / ${target} ${escHtml(unit)}</span>
+                            <span style="font-weight:700;color:${isDone ? '#166534' : '#4A6B53'};">${rawPct}%</span>
+                        </div>
+                        <div style="height:7px;border-radius:999px;background:#E5DFD5;overflow:hidden;">
+                            <div style="height:100%;width:${pct}%;background:${isDone ? '#16A34A' : '#4A6B53'};border-radius:999px;transition:width .25s ease;"></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function computeRuleAchievementList(orders, periodFilter, detailRules, activeMembers, filterMemberKey) {
+                const filteredOrders = orders.filter(o => {
+                    if (periodFilter === 'all') return true;
+                    return extractOrderMonth(o) === periodFilter;
+                });
+
+                const visibleRules = detailRules.filter(r => {
+                    if (!filterMemberKey || filterMemberKey === 'all') return true;
+                    if (filterMemberKey === '__global__') return r.scope === 'all';
+                    return r.scope === 'individual' && String(r.staffId || '') === String(filterMemberKey);
+                });
+
+                return visibleRules.map(rule => {
+                    const typeMeta = DETAILED_TARGET_TYPES.find(t => t.id === rule.targetType) || { id: rule.targetType, label: rule.targetType };
+                    const targetMember = rule.scope === 'individual'
+                        ? activeMembers.find(m => m.id === rule.staffId)
+                        : null;
+
+                    const scopeOrders = filteredOrders.filter(ord => {
+                        if (rule.scope === 'all') return true;
+                        if (!targetMember) return false;
+                        return getOrderServerName(ord) === String(targetMember.name || '').trim().toLowerCase();
+                    });
+
+                    let actualBottles = 0;
+                    let actualMl = 0;
+                    let actualRevenue = 0;
+
+                    scopeOrders.forEach(ord => {
+                        (ord.items || []).forEach(it => {
+                            if (!itemMatchesRule(it, rule)) return;
+                            const qty = Math.max(1, Number(it.qty) || 1);
+                            const vol = (Number(it.volumeMl) || 0) * qty;
+                            actualBottles += qty;
+                            actualMl += vol;
+                            actualRevenue += (Number(it.unitPrice) || 0) * qty;
+                        });
+                    });
+
+                    const scopeLabel = rule.scope === 'all'
+                        ? 'Semua Anggota Aktif'
+                        : (targetMember ? `${targetMember.name} (${formatMemberRole(targetMember)})` : 'Individu');
+
+                    const specParts = [rule.modeLabel];
+                    if (rule.targetType === 'Karakter') {
+                        if (rule.karakterVolume && rule.karakterVolume !== 'all') specParts.push(`${rule.karakterVolume}ml`);
+                        if (rule.karakterQuality && rule.karakterQuality !== 'all') specParts.push(rule.karakterQuality);
+                    }
+
+                    return {
+                        rule,
+                        typeLabel: typeMeta.label,
+                        scopeLabel,
+                        specText: specParts.join(' • '),
+                        actualBottles,
+                        actualMl,
+                        actualRevenue,
+                        targetBottles: Number(rule.targetBottles) || 0,
+                        targetMl: Number(rule.targetMl) || 0
+                    };
+                });
+            }
+
+            const user = UPP.getCurrentUser();
+            const rosterAtLoad = loadStaffRoster();
+            const isAsstHeadBySession = Boolean(
+                user && (
+                    user.roleTitle === 'Asisten Kepala Toko' ||
+                    String(user.position || '').toLowerCase().includes('asisten kepala toko') ||
+                    rosterAtLoad.some(m =>
+                        m.active !== false &&
+                        m.roleTitle === 'Asisten Kepala Toko' &&
+                        user.name &&
+                        String(m.name).trim().toLowerCase() === String(user.name).trim().toLowerCase()
+                    )
+                )
+            );
+            const hasDashboardAccess = Boolean(user && (user.role === 'admin' || isAsstHeadBySession));
+
+            if (!hasDashboardAccess) {
+                root.innerHTML = `
+                    <div class="staff-guard-box">
+                        <span class="upp-cat-pill karakter">Khusus Kepala Toko &amp; Asisten Kepala Toko</span>
+                        <h2 style="margin:10px 0;">Dashboard Kepala Toko &amp; Manajemen Stok</h2>
+                        <p style="color:#6E655F;font-size:14px;margin-bottom:20px;">
+                            Halaman ini hanya dapat diakses oleh <strong>Kepala Toko</strong> atau <strong>Asisten Kepala Toko</strong> untuk memantau pencapaian konsultan, katalog BO/PM/FS/TE/NA, parfum baru, anggota toko, dan stok botol.
+                        </p>
+                        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                            <a href="login.html" class="nav-pill-auth">Masuk Akun Pimpinan Toko</a>
+                            ${user && user.role === 'kasir' ? '<a href="pos.html" class="nav-pill-secondary">Ke POS Kasir</a>' : ''}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            function escHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function getRoleBadgeClass(roleTitle) {
+                if (roleTitle === 'Kepala Toko') return 'head';
+                if (roleTitle === 'Asisten Kepala Toko') return 'asst';
+                if (roleTitle === 'Kasir') return 'kasir';
+                if (roleTitle === 'Lainnya') return 'lainnya';
+                return 'konsultan';
+            }
+
+            function formatMemberRole(member) {
+                const rt = member.roleTitle || 'Konsultan';
+                if (rt === 'Lainnya' && member.customRoleDetail) {
+                    return `Lainnya - ${member.customRoleDetail}`;
+                }
+                return rt;
+            }
+
+            function loadOrdersSafe() {
+                if (typeof UPP.getOrders === 'function') return UPP.getOrders();
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.toLowerCase().includes('order')) {
+                        try {
+                            const parsed = JSON.parse(localStorage.getItem(k));
+                            if (Array.isArray(parsed)) return parsed;
+                        } catch (e) {}
+                    }
+                }
+                return [];
+            }
+
+            function saveBottlesSafe(updatedList) {
+                if (typeof UPP.saveBottles === 'function') {
+                    UPP.saveBottles(updatedList);
+                    return;
+                }
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.toLowerCase().includes('bottle')) {
+                        try {
+                            const parsed = JSON.parse(localStorage.getItem(k));
+                            if (Array.isArray(parsed)) {
+                                localStorage.setItem(k, JSON.stringify(updatedList));
+                                return;
+                            }
+                        } catch (e) {}
+                    }
+                }
+                localStorage.setItem('upp_bottles_v1', JSON.stringify(updatedList));
+            }
+
+            // =========================================================================
+            // ENGINE KATALOG BO / PM / FS / TE / NA & PARFUM BARU TOKO
+            // =========================================================================
+            function isCustomNewNaStillActive(customNewId) {
+                if (!customNewId) return true;
+                const list = typeof getStoreNewCustomAromas === 'function' ? getStoreNewCustomAromas() : [];
+                const found = list.find(x => String(x.id) === String(customNewId));
+                if (!found) return false;
+                if (typeof evaluateCustomAromaStatus === 'function') {
+                    return Boolean(evaluateCustomAromaStatus(found).naActive);
+                }
+                return Boolean(found.naActive);
+            }
+
+            function getDefaultEntriesForGroup(groupCode) {
+                if (groupCode === 'FS') {
+                    const arr = [];
+                    (typeof flashSaleInspiredNos !== 'undefined' ? flashSaleInspiredNos : []).forEach(no => {
+                        const found = (typeof inspiredAromas !== 'undefined' ? inspiredAromas : []).find(a => a.no === no);
+                        arr.push({
+                            source: 'Inspired',
+                            no,
+                            label: found ? `${found.namaKecil} (#${no})` : `Inspired #${no}`
+                        });
+                    });
+                    (typeof flashSaleKarakterNos !== 'undefined' ? flashSaleKarakterNos : []).forEach(no => {
+                        const found = (typeof karakterAromas !== 'undefined' ? karakterAromas : []).find(a => a.no === no);
+                        arr.push({
+                            source: 'Karakter',
+                            no,
+                            label: found ? `${found.namaBesar} (#${no})` : `Karakter #${no}`
+                        });
+                    });
+                    return arr;
+                }
+
+                if (groupCode === 'TE') {
+                    return (typeof timtengEropaItems !== 'undefined' ? timtengEropaItems : []).map(it => {
+                        if (it.no !== undefined) {
+                            const gudang = it.type === 'Karakter'
+                                ? (typeof karakterAromas !== 'undefined' ? karakterAromas : [])
+                                : (typeof inspiredAromas !== 'undefined' ? inspiredAromas : []);
+                            const found = gudang.find(a => a.no === it.no);
+                            const nm = found ? (it.type === 'Karakter' ? found.namaBesar : found.namaKecil) : (it.nama || `#${it.no}`);
+                            return { type: it.type, no: it.no, label: `${nm} (#${it.no})` };
+                        }
+                        return { type: it.type, customName: it.nama, label: `${it.nama} (Non-katalog)` };
+                    });
+                }
+
+                if (groupCode === 'NA') {
+                    const arr = [];
+                    (typeof naKarakterNos !== 'undefined' ? naKarakterNos : []).forEach(no => {
+                        const found = (typeof karakterAromas !== 'undefined' ? karakterAromas : []).find(a => a.no === no);
+                        arr.push({
+                            source: 'Karakter',
+                            no,
+                            label: found ? `${found.namaBesar} (#${no})` : `Karakter #${no}`
+                        });
+                    });
+                    (typeof naInspiredNos !== 'undefined' ? naInspiredNos : []).forEach(no => {
+                        const found = (typeof inspiredAromas !== 'undefined' ? inspiredAromas : []).find(a => a.no === no);
+                        arr.push({
+                            source: 'Inspired',
+                            no,
+                            label: found ? `${found.namaKecil} (#${no})` : `Inspired #${no}`
+                        });
+                    });
+                    return arr;
+                }
+
+                return [];
+            }
+
+            function getActiveGroupEntries(groupCode) {
+                const overrides = typeof getStorePromoNaOverrides === 'function' ? getStorePromoNaOverrides() : null;
+                if (overrides && Array.isArray(overrides[groupCode])) {
+                    return overrides[groupCode]
+                        .filter(entry => {
+                            if (groupCode === 'NA' && entry.customNewId) {
+                                return isCustomNewNaStillActive(entry.customNewId);
+                            }
+                            return true;
+                        })
+                        .map(entry => {
+                            if (entry.label) return entry;
+                            if (entry.customNewId) {
+                                const c = getStoreNewCustomAromas().find(x => x.id === entry.customNewId);
+                                return { ...entry, label: c ? `${c.namaBesar} (${c.namaKecil}) [Parfum Baru]` : 'Parfum Baru' };
+                            }
+                            if (entry.customName) {
+                                return { ...entry, label: `${entry.customName} (Non-katalog)` };
+                            }
+                            const src = entry.source || entry.type || 'Inspired';
+                            const gudang = src === 'Karakter'
+                                ? (typeof karakterAromas !== 'undefined' ? karakterAromas : [])
+                                : (typeof inspiredAromas !== 'undefined' ? inspiredAromas : []);
+                            const found = gudang.find(a => a.no === Number(entry.no));
+                            const nm = found ? (src === 'Karakter' ? found.namaBesar : found.namaKecil) : `#${entry.no}`;
+                            return { ...entry, label: `${nm} (#${entry.no})` };
+                        });
+                }
+                return getDefaultEntriesForGroup(groupCode);
+            }
+
+            function saveGroupEntries(groupCode, entries) {
+                const current = (typeof getStorePromoNaOverrides === 'function' && getStorePromoNaOverrides()) || {
+                    FS: getDefaultEntriesForGroup('FS'),
+                    TE: getDefaultEntriesForGroup('TE'),
+                    NA: getDefaultEntriesForGroup('NA')
+                };
+                current[groupCode] = entries;
+                localStorage.setItem(UPP_PROMO_NA_CONFIG_KEY, JSON.stringify(current));
+            }
+
+            function resetGroupEntries(groupCode) {
+                const current = (typeof getStorePromoNaOverrides === 'function' && getStorePromoNaOverrides()) || {};
+                delete current[groupCode];
+                if (Object.keys(current).length === 0) {
+                    localStorage.removeItem(UPP_PROMO_NA_CONFIG_KEY);
+                } else {
+                    localStorage.setItem(UPP_PROMO_NA_CONFIG_KEY, JSON.stringify(current));
+                }
+            }
+
+            function saveNewCustomAroma(newObj) {
+                const list = getStoreNewCustomAromas().map(item => {
+                    const { naActive, isStoreCustomNew, ...clean } = item;
+                    return clean;
+                });
+                list.unshift(newObj);
+                localStorage.setItem(UPP_NEW_AROMAS_KEY, JSON.stringify(list));
+
+                const naList = getActiveGroupEntries('NA');
+                if (!naList.some(x => x.customNewId === newObj.id)) {
+                    naList.unshift({
+                        customNewId: newObj.id,
+                        source: newObj.source,
+                        label: `${newObj.namaBesar} (${newObj.namaKecil}) [Parfum Baru NA]`
+                    });
+                    saveGroupEntries('NA', naList);
+                }
+
+                if (newObj.alsoTe) {
+                    const teList = getActiveGroupEntries('TE');
+                    if (!teList.some(x => x.customNewId === newObj.id)) {
+                        teList.unshift({
+                            customNewId: newObj.id,
+                            type: newObj.source,
+                            source: newObj.source,
+                            label: `${newObj.namaBesar} (${newObj.namaKecil}) [Parfum Baru TE]`
+                        });
+                        saveGroupEntries('TE', teList);
+                    }
+                }
+            }
+
+            function deleteNewCustomAroma(id) {
+                const remaining = getStoreNewCustomAromas()
+                    .filter(item => item.id !== id)
+                    .map(item => {
+                        const { naActive, isStoreCustomNew, ...clean } = item;
+                        return clean;
+                    });
+                localStorage.setItem(UPP_NEW_AROMAS_KEY, JSON.stringify(remaining));
+
+                ['NA', 'TE'].forEach(grp => {
+                    const filtered = getActiveGroupEntries(grp).filter(x => x.customNewId !== id);
+                    saveGroupEntries(grp, filtered);
+                });
+            }
+
+            // =========================================================================
+            // ENGINE PENCAPAIAN KONSULTAN, TARGET BULANAN & POIN BERBOBOT
+            // =========================================================================
+            const TARGET_STORAGE_KEY = 'upp_consultant_targets_v1';
+
+            function getCurrentMonthStr() {
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            }
+
+            function extractOrderMonth(order) {
+                if (order.date) {
+                    const d = new Date(order.date);
+                    if (!Number.isNaN(d.getTime())) {
+                        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    }
+                }
+                const idMatch = /^TRX-(\d{4})(\d{2})/.exec(String(order.id || ''));
+                if (idMatch) return `${idMatch[1]}-${idMatch[2]}`;
+                const createdMatch = /(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/.exec(String(order.createdAt || ''));
+                if (createdMatch) return `${createdMatch[3]}-${createdMatch[2].padStart(2, '0')}`;
+                return getCurrentMonthStr();
+            }
+
+            function loadMonthlyTargets(periodKey) {
+                const key = periodKey === 'all' ? getCurrentMonthStr() : periodKey;
+                try {
+                    const all = JSON.parse(localStorage.getItem(TARGET_STORAGE_KEY) || '{}');
+                    const entry = all[key] || {};
+                    return {
+                        defaultVolumeMl: Number(entry.defaultVolumeMl) > 0 ? Number(entry.defaultVolumeMl) : 1500,
+                        defaultNotas: Number(entry.defaultNotas) > 0 ? Number(entry.defaultNotas) : 30,
+                        custom: entry.custom && typeof entry.custom === 'object' ? entry.custom : {}
+                    };
+                } catch (e) {
+                    return { defaultVolumeMl: 1500, defaultNotas: 30, custom: {} };
+                }
+            }
+
+            function saveMonthlyTargets(periodKey, targetData) {
+                const key = periodKey === 'all' ? getCurrentMonthStr() : periodKey;
+                let all = {};
+                try {
+                    all = JSON.parse(localStorage.getItem(TARGET_STORAGE_KEY) || '{}');
+                } catch (e) {}
+                all[key] = targetData;
+                localStorage.setItem(TARGET_STORAGE_KEY, JSON.stringify(all));
+            }
+
+            function computeConsultantAchievements(orders, roster, periodFilter, sortBy) {
+                const filteredOrders = orders.filter(o => {
+                    if (periodFilter === 'all') return true;
+                    return extractOrderMonth(o) === periodFilter;
+                });
+
+                const targets = loadMonthlyTargets(periodFilter);
+                const internalMap = new Map();
+
+                roster.filter(m => m.active !== false).forEach(m => {
+                    const customT = targets.custom[m.id] || {};
+                    internalMap.set(m.name.trim().toLowerCase(), {
+                        id: m.id,
+                        name: m.name,
+                        roleDisplay: formatMemberRole(m),
+                        roleTitle: m.roleTitle || 'Konsultan',
+                        targetVolumeMl: Number(customT.volumeMl) > 0 ? Number(customT.volumeMl) : targets.defaultVolumeMl,
+                        targetNotas: Number(customT.notas) > 0 ? Number(customT.notas) : targets.defaultNotas,
+                        isCustomTarget: Boolean(customT.volumeMl || customT.notas),
+                        volumeMl: 0,
+                        trxCount: 0,
+                        totalBottles: 0,
+                        highQualityBottles: 0,
+                        bundlingNotas: 0,
+                        bundlingBottles: 0,
+                        revenue: 0
+                    });
+                });
+
+                const externalMap = new Map();
+
+                filteredOrders.forEach(ord => {
+                    const fullSrv = String(ord.consultantName || '').trim();
+                    const pureName = String(ord.servedByName || fullSrv.split(' (')[0] || '').trim();
+                    if (!pureName) return;
+
+                    const normKey = pureName.toLowerCase();
+                    let record = internalMap.get(normKey);
+
+                    if (!record) {
+                        const roleFromLabel = /\(([^)]+)\)/.exec(fullSrv);
+                        const roleTxt = ord.servedByRole || (roleFromLabel ? roleFromLabel[1] : 'Perbantuan / Marketing');
+                        if (!externalMap.has(normKey)) {
+                            externalMap.set(normKey, {
+                                name: pureName,
+                                roleDisplay: roleTxt,
+                                volumeMl: 0,
+                                trxCount: 0,
+                                totalBottles: 0,
+                                highQualityBottles: 0,
+                                bundlingNotas: 0,
+                                bundlingBottles: 0,
+                                revenue: 0
+                            });
+                        }
+                        record = externalMap.get(normKey);
+                    }
+
+                    record.trxCount += 1;
+                    record.revenue += Number(ord.totalAmount) || 0;
+
+                    let hasBundlingInOrder = false;
+                    (ord.items || []).forEach(it => {
+                        const qty = Number(it.qty) || 1;
+                        const vol = (Number(it.volumeMl) || 0) * qty;
+                        const qLower = String(it.quality || '').toLowerCase();
+                        const catLower = String(it.category || '').toLowerCase();
+                        const nameLower = String(it.aromaName || '').toLowerCase();
+
+                        record.volumeMl += vol;
+                        record.totalBottles += qty;
+
+                        const isHighQual = ['tinca', 'mera', 'limpida', 'serena'].includes(qLower) ||
+                            catLower === 'karakter' ||
+                            catLower === 'timteng_karakter';
+                        if (isHighQual) {
+                            record.highQualityBottles += qty;
+                        }
+
+                        const isBundling = catLower === 'booster' ||
+                            catLower === 'malam' ||
+                            nameLower.includes('booster') ||
+                            nameLower.includes('malam');
+                        if (isBundling) {
+                            record.bundlingBottles += qty;
+                            hasBundlingInOrder = true;
+                        }
+                    });
+
+                    if (hasBundlingInOrder) {
+                        record.bundlingNotas += 1;
+                    }
+                });
+
+                const finalizeRow = (row) => {
+                    const upsellPct = row.totalBottles > 0
+                        ? Math.round((row.highQualityBottles / row.totalBottles) * 100)
+                        : 0;
+                    const bundlingPct = row.trxCount > 0
+                        ? Math.round((row.bundlingNotas / row.trxCount) * 100)
+                        : 0;
+                    const points = Math.round((
+                        (row.volumeMl / 10) +
+                        (row.highQualityBottles * 3) +
+                        (row.bundlingNotas * 5) +
+                        (row.trxCount * 2)
+                    ) * 10) / 10;
+
+                    const volPct = row.targetVolumeMl
+                        ? Math.min(100, Math.round((row.volumeMl / row.targetVolumeMl) * 100))
+                        : 0;
+                    const rawVolPct = row.targetVolumeMl
+                        ? Math.round((row.volumeMl / row.targetVolumeMl) * 100)
+                        : 0;
+
+                    return { ...row, upsellPct, bundlingPct, points, volPct, rawVolPct };
+                };
+
+                const sorter = (a, b) => {
+                    if (sortBy === 'volume') {
+                        if (b.volumeMl !== a.volumeMl) return b.volumeMl - a.volumeMl;
+                        return b.points - a.points;
+                    }
+                    if (b.points !== a.points) return b.points - a.points;
+                    return b.volumeMl - a.volumeMl;
+                };
+
+                const internalList = Array.from(internalMap.values()).map(finalizeRow).sort(sorter);
+                const externalList = Array.from(externalMap.values()).map(finalizeRow).sort(sorter);
+
+                return { internalList, externalList, targets, filteredCount: filteredOrders.length };
+            }
+
+            let activeTab = 'achievements';
+            let activeCatalogSubtab = 'NEW_AROMA';
+            let activeEditableGroup = 'FS';
+            let achPeriodFilter = getCurrentMonthStr();
+            let achSortBy = 'points';
+
+            function renderDashboard() {
+                const orders = loadOrdersSafe();
+                const bottles = UPP.getBottles();
+                const roster = loadStaffRoster();
+
+                let totalRevenue = 0;
+                let totalBottlesSold = 0;
+                let totalBibitMl = 0;
+                let totalPelarutMl = 0;
+
+                const aromaStats = {};
+                const serverStatsByLabel = {};
+                const serverStatsByName = {};
+                const channelStats = { 'POS Kasir Toko': 0, 'Online Web': 0 };
+
+                orders.forEach(ord => {
+                    const amt = Number(ord.totalAmount) || 0;
+                    totalRevenue += amt;
+                    const ch = ord.channel || 'Online Web';
+                    channelStats[ch] = (channelStats[ch] || 0) + amt;
+
+                    const fullSrv = ord.consultantName || '';
+                    const pureName = ord.servedByName || fullSrv.split(' (')[0].trim();
+
+                    if (fullSrv) {
+                        if (!serverStatsByLabel[fullSrv]) serverStatsByLabel[fullSrv] = { trx: 0, bottles: 0, rev: 0 };
+                        serverStatsByLabel[fullSrv].trx += 1;
+                        serverStatsByLabel[fullSrv].rev += amt;
+                    }
+                    if (pureName) {
+                        if (!serverStatsByName[pureName]) serverStatsByName[pureName] = { trx: 0, bottles: 0, rev: 0 };
+                        serverStatsByName[pureName].trx += 1;
+                        serverStatsByName[pureName].rev += amt;
+                    }
+
+                    (ord.items || []).forEach(it => {
+                        const q = Number(it.qty) || 1;
+                        totalBottlesSold += q;
+                        totalBibitMl += (Number(it.bibitMl) || 0) * q;
+                        totalPelarutMl += (Number(it.pelarutMl) || 0) * q;
+
+                        if (fullSrv && serverStatsByLabel[fullSrv]) {
+                            serverStatsByLabel[fullSrv].bottles += q;
+                        }
+                        if (pureName && serverStatsByName[pureName]) {
+                            serverStatsByName[pureName].bottles += q;
+                        }
+
+                        const aName = it.aromaName || 'Parfum';
+                        if (!aromaStats[aName]) aromaStats[aName] = { qty: 0, rev: 0 };
+                        aromaStats[aName].qty += q;
+                        aromaStats[aName].rev += (Number(it.unitPrice) || 0) * q;
+                    });
+                });
+
+                const lowStockCount = bottles.filter(b => b.stok <= 5).length;
+                const activeStaffCount = roster.filter(c => c.active !== false).length;
+                const activeCustomNaCount = getStoreNewCustomAromas().filter(c => {
+                    if (typeof evaluateCustomAromaStatus === 'function') {
+                        return Boolean(evaluateCustomAromaStatus(c).naActive);
+                    }
+                    return Boolean(c.naActive);
+                }).length;
+
+                root.innerHTML = `
+                    <div class="dash-header">
+                        <div>
+                            <h1>Dashboard Kepala Toko &amp; Analisa Penjualan</h1>
+                            <p>Selamat bertugas, <strong>${escHtml(user.name)}</strong> &bull; Kelola Pencapaian, Katalog BO/PM/FS/TE/NA &amp; Parfum Baru, Tim Toko, Omzet &amp; Stok</p>
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <a href="pos.html" class="nav-pill-cart">Buka POS Kasir</a>
+                            <button type="button" id="btnExportCsv" class="nav-pill-secondary" style="border:none;cursor:pointer;">Export Laporan CSV</button>
+                        </div>
+                    </div>
+
+                    <section class="kpi-grid">
+                        <div class="kpi-card">
+                            <span class="kpi-label">Total Omzet Penjualan</span>
+                            <span class="kpi-value">${UPP.formatRupiah(totalRevenue)}</span>
+                            <span class="kpi-sub">Dari ${orders.length} transaksi (${totalBottlesSold} botol)</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Anggota Toko di POS</span>
+                            <span class="kpi-value">${activeStaffCount} Aktif</span>
+                            <span class="kpi-sub ${activeStaffCount === 0 ? 'warn' : ''}">${activeStaffCount === 0 ? 'Belum ada anggota tetap terdaftar' : `Total ${roster.length} anggota terdaftar`}</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Konsumsi Bibit Parfum</span>
+                            <span class="kpi-value">${totalBibitMl.toLocaleString('id-ID')} ml</span>
+                            <span class="kpi-sub">Pelarut terpakai: ${totalPelarutMl.toLocaleString('id-ID')} ml</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Status Stok Botol (${bottles.length} Varian)</span>
+                            <span class="kpi-value">${lowStockCount} Varian</span>
+                            <span class="kpi-sub ${lowStockCount > 0 ? 'warn' : ''}">${lowStockCount > 0 ? 'Stok menipis (<= 5 pcs)' : 'Semua stok botol aman'}</span>
+                        </div>
+                    </section>
+
+                    <div class="dash-tabs">
+                        <button type="button" class="dash-tab${activeTab === 'achievements' ? ' active' : ''}" data-dtab="achievements">Pencapaian Konsultan</button>
+                        <button type="button" class="dash-tab${activeTab === 'catalog' ? ' active' : ''}" data-dtab="catalog">Katalog BO/PM/FS/TE/NA &amp; Parfum Baru (${activeCustomNaCount} NA Baru)</button>
+                        <button type="button" class="dash-tab${activeTab === 'consultants' ? ' active' : ''}" data-dtab="consultants">Tim &amp; Jabatan Toko (${roster.length})</button>
+                        <button type="button" class="dash-tab${activeTab === 'analytics' ? ' active' : ''}" data-dtab="analytics">Analisa Aroma &amp; Pelayanan</button>
+                        <button type="button" class="dash-tab${activeTab === 'orders' ? ' active' : ''}" data-dtab="orders">Riwayat Transaksi (${orders.length})</button>
+                        <button type="button" class="dash-tab${activeTab === 'bottles' ? ' active' : ''}" data-dtab="bottles">Manajemen Stok Botol (${bottles.length})</button>
+                        <button type="button" class="dash-tab${activeTab === 'revenue_recap' ? ' active' : ''}" data-dtab="revenue_recap">Rekap Pendapatan &amp; Shift</button>
+                    </div>
+
+                    <div class="dash-panel" id="dashTabContent"></div>
+                `;
+
+                root.querySelectorAll('[data-dtab]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        activeTab = btn.dataset.dtab;
+                        renderDashboard();
+                    });
+                });
+
+                document.getElementById('btnExportCsv').addEventListener('click', () => {
+                    if (orders.length === 0) {
+                        alert('Belum ada data transaksi untuk diexport.');
+                        return;
+                    }
+                    const rows = [['No Transaksi', 'Waktu', 'Kanal', 'Kasir Input', 'Dilayani Oleh (Nama & Jabatan)', 'Pelanggan', 'Metode Bayar', 'Rincian Item', 'Total Bibit (ml)', 'Total Pelarut (ml)', 'Total Omzet (Rp)']];
+                    orders.forEach(o => {
+                        const itemsDesc = (o.items || []).map(i => `${i.aromaName} (${i.quality} ${i.volumeMl}ml, ${i.bottleName}) x${i.qty}`).join(' | ');
+                        const bibit = (o.items || []).reduce((s, i) => s + ((Number(i.bibitMl) || 0) * (Number(i.qty) || 1)), 0);
+                        const pelarut = (o.items || []).reduce((s, i) => s + ((Number(i.pelarutMl) || 0) * (Number(i.qty) || 1)), 0);
+                        rows.push([
+                            o.id,
+                            o.createdAt || o.date || '-',
+                            o.channel || '-',
+                            (o.cashier || '-').replace(/,/g, ' '),
+                            (o.consultantName || '-').replace(/,/g, ' '),
+                            (o.customerName || '-').replace(/,/g, ' '),
+                            o.paymentMethod || '-',
+                            itemsDesc.replace(/,/g, ';'),
+                            bibit,
+                            pelarut,
+                            o.totalAmount || 0
+                        ]);
+                    });
+                    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
+                    const link = document.createElement('a');
+                    link.setAttribute('href', encodeURI(csvContent));
+                    link.setAttribute('download', `Laporan_Penjualan_urBANtul_${new Date().toISOString().slice(0, 10)}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                });
+
+                const panel = document.getElementById('dashTabContent');
+
+                // =====================================================================
+                // TAB 0: DASHBOARD PENCAPAIAN KONSULTAN & LEADERBOARD POIN
+                // =====================================================================
+                if (activeTab === 'achievements') {
+                    const { internalList, externalList, targets, filteredCount } = computeConsultantAchievements(
+                        orders,
+                        roster,
+                        achPeriodFilter,
+                        achSortBy
+                    );
+
+                    const activeMembers = roster.filter(m => m.active !== false);
+                    if (!detailTargetUiState.selectedStaffId && activeMembers[0]) {
+                        detailTargetUiState.selectedStaffId = activeMembers[0].id;
+                    }
+                    const detailRules = loadDetailedTargetRules();
+                    const isDetailIndiv = detailTargetUiState.scopeMode === 'individual';
+                    const isKarakterType = detailTargetUiState.targetType === 'Karakter';
+
+                    if (
+                        detailTargetUiState.viewFilterMember !== 'all' &&
+                        detailTargetUiState.viewFilterMember !== '__global__' &&
+                        !activeMembers.some(m => m.id === detailTargetUiState.viewFilterMember)
+                    ) {
+                        detailTargetUiState.viewFilterMember = 'all';
+                    }
+
+                    const ruleAchievements = computeRuleAchievementList(
+                        orders,
+                        achPeriodFilter,
+                        detailRules,
+                        activeMembers,
+                        detailTargetUiState.viewFilterMember
+                    );
+
+                    const topThree = internalList.slice(0, 3);
+                    const isAllPeriod = achPeriodFilter === 'all';
+
+                    panel.innerHTML = `
+                        <div class="ach-toolbar">
+                            <div class="ach-filter-group">
+                                <label for="achMonthPicker" style="font-size:13px;font-weight:700;">Periode Laporan:</label>
+                                <input type="month" id="achMonthPicker" class="dash-input" style="min-width:165px;" value="${isAllPeriod ? getCurrentMonthStr() : achPeriodFilter}" ${isAllPeriod ? 'disabled' : ''}>
+                                <label style="font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                                    <input type="checkbox" id="achAllPeriodToggle" ${isAllPeriod ? 'checked' : ''}>
+                                    Semua Bulan (Akumulasi)
+                                </label>
+                                <select id="achSortSelect" class="dash-input" style="min-width:185px;">
+                                    <option value="points"${achSortBy === 'points' ? ' selected' : ''}>Urutkan: Poin Berbobot</option>
+                                    <option value="volume"${achSortBy === 'volume' ? ' selected' : ''}>Urutkan: Total Volume (ml)</option>
+                                </select>
+                            </div>
+                            <div class="ach-formula-note">
+                                <strong>Bobot Poin:</strong> 10 ml = <strong>1 pt</strong> &bull; Kualitas Tinggi (Tinca/Mera/Karakter) = <strong>+3 pt/btl</strong> &bull; Bundling Booster/Malam = <strong>+5 pt/nota</strong> &bull; Closing = <strong>+2 pt/nota</strong>
+                            </div>
+                        </div>
+
+                        ${topThree.length > 0 ? `
+                            <div class="podium-grid">
+                                ${topThree.map((st, idx) => `
+                                    <div class="podium-card rank-${idx + 1}">
+                                        <span class="podium-rank-pill">Peringkat #${idx + 1}</span>
+                                        <div class="podium-name">${escHtml(st.name)}</div>
+                                        <div style="font-size:12px;color:#6E655F;">${escHtml(st.roleDisplay)}</div>
+                                        <div class="podium-pts">${st.points.toLocaleString('id-ID')} <span style="font-size:13px;font-weight:600;">poin</span></div>
+                                        <div style="font-size:12.5px;color:#231F1D;">
+                                            Volume: <strong>${st.volumeMl.toLocaleString('id-ID')} ml</strong> (${st.rawVolPct}% target) &bull; <strong>${st.trxCount}</strong> nota
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+
+                        <div class="target-builder-card">
+                            <div class="target-builder-head">
+                                <h3>Aturan &amp; Pencapaian Target Detail (BO, NA, PM, TE, FS, Karakter 30/50/100ml)</h3>
+                                <div class="target-scope-switch">
+                                    <button type="button" class="target-scope-btn${!isDetailIndiv ? ' active' : ''}" id="btnDetailScopeAll">
+                                        Tetapkan Semua
+                                    </button>
+                                    <button type="button" class="target-scope-btn${isDetailIndiv ? ' active' : ''}" id="btnDetailScopeIndiv">
+                                        Custom Per-Individu
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="target-form-grid">
+                                ${isDetailIndiv ? `
+                                    <div class="target-field">
+                                        <label for="detTargetStaff">Pilih Anggota</label>
+                                        <select id="detTargetStaff">
+                                            ${activeMembers.length > 0
+                                                ? activeMembers.map(m => `<option value="${m.id}"${m.id === detailTargetUiState.selectedStaffId ? ' selected' : ''}>${escHtml(m.name)} (${escHtml(formatMemberRole(m))})</option>`).join('')
+                                                : `<option value="">Belum ada anggota aktif</option>`
+                                            }
+                                        </select>
+                                    </div>
+                                ` : ''}
+
+                                <div class="target-field">
+                                    <label for="detTargetType">Jenis Target</label>
+                                    <select id="detTargetType">
+                                        ${DETAILED_TARGET_TYPES.map(t => `<option value="${t.id}"${t.id === detailTargetUiState.targetType ? ' selected' : ''}>${t.label}</option>`).join('')}
+                                    </select>
+                                </div>
+
+                                <div class="target-field">
+                                    <label for="detTargetMode">Mode / Skema</label>
+                                    <select id="detTargetMode">
+                                        ${DETAILED_TARGET_MODES.map(md => `<option value="${md}"${md === detailTargetUiState.modeLabel ? ' selected' : ''}>${md}</option>`).join('')}
+                                    </select>
+                                </div>
+
+                                ${isKarakterType ? `
+                                    <div class="target-field">
+                                        <label for="detKarakterVol">Ukuran Botol (ml)</label>
+                                        <select id="detKarakterVol">
+                                            <option value="30"${detailTargetUiState.karakterVolume === '30' ? ' selected' : ''}>30 ml</option>
+                                            <option value="50"${detailTargetUiState.karakterVolume === '50' ? ' selected' : ''}>50 ml</option>
+                                            <option value="100"${detailTargetUiState.karakterVolume === '100' ? ' selected' : ''}>100 ml</option>
+                                            <option value="all"${detailTargetUiState.karakterVolume === 'all' ? ' selected' : ''}>Semua (30/50/100 ml)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="target-field">
+                                        <label for="detKarakterQual">Kualitas</label>
+                                        <select id="detKarakterQual">
+                                            ${KARAKTER_QUALITY_OPTIONS.map(q => `<option value="${q.id}"${q.id === detailTargetUiState.karakterQuality ? ' selected' : ''}>${q.label}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                ` : ''}
+
+                                <div class="target-field">
+                                    <label for="detTargetBottles">Target Botol (pcs)</label>
+                                    <input type="number" id="detTargetBottles" min="0" step="1" value="${detailTargetUiState.targetBottles}">
+                                </div>
+
+                                <div class="target-field">
+                                    <label for="detTargetMl">Target Volume (ml)</label>
+                                    <input type="number" id="detTargetMl" min="0" step="5" value="${detailTargetUiState.targetMl}">
+                                </div>
+                            </div>
+
+                            <div class="target-actions-row">
+                                ${!isDetailIndiv
+                                    ? `<button type="button" class="btn-apply-all" id="btnApplyDetailAll">Tetapkan Semua Anggota Aktif</button>`
+                                    : `<button type="button" class="btn-apply-individual" id="btnApplyDetailIndiv">Simpan Target Individu</button>`
+                                }
+                                <span style="font-size:12px;color:#6E655F;">
+                                    ${isKarakterType
+                                        ? 'Khusus Karakter 30/50/100ml: pilih ukuran & kualitas (mis. Limpida / Serena), lalu isi target botol dan/atau target ml.'
+                                        : 'Bisa isi target botol, target ml, atau keduanya.'}
+                                </span>
+                            </div>
+
+                            <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border-soft);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                                <div>
+                                    <div style="font-size:13.5px;font-weight:700;color:var(--obsidian);">Pencapaian &amp; Progress Target Detail (${isAllPeriod ? 'Semua Bulan' : achPeriodFilter})</div>
+                                    <div style="font-size:11.5px;color:#6E655F;">Pilih anggota di sebelah kanan untuk memfokuskan target &amp; progress bar hanya pada orang tersebut.</div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <label for="viewFilterMemberSelect" style="font-size:12px;font-weight:700;color:#231F1D;">Fokus Anggota:</label>
+                                    <select id="viewFilterMemberSelect" class="dash-input" style="min-width:190px;padding:7px 10px;font-size:12.5px;">
+                                        <option value="all"${detailTargetUiState.viewFilterMember === 'all' ? ' selected' : ''}>Semua Anggota (${detailRules.length} aturan)</option>
+                                        <option value="__global__"${detailTargetUiState.viewFilterMember === '__global__' ? ' selected' : ''}>Target Umum (Semua Anggota)</option>
+                                        ${activeMembers.map(m => `<option value="${m.id}"${detailTargetUiState.viewFilterMember === m.id ? ' selected' : ''}>${escHtml(m.name)} (${escHtml(formatMemberRole(m))})</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+                                ${ruleAchievements.length === 0
+                                    ? `<div style="font-size:12.5px;color:#6E655F;padding:8px 2px;">Belum ada aturan target detail untuk pilihan filter ini.</div>`
+                                    : ruleAchievements.map(item => {
+                                        const isIndiv = item.rule.scope === 'individual';
+                                        return `
+                                            <div style="padding:12px 14px;border-radius:12px;background:#FAF8F5;border:1px solid #E5DFD5;display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
+                                                <div>
+                                                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                                                        <div>
+                                                            <span class="target-rule-badge${isIndiv ? ' indiv' : ''}">${isIndiv ? 'INDIVIDU' : 'SEMUA'}</span>
+                                                            <strong style="font-size:12.5px;color:#231F1D;">${escHtml(item.scopeLabel)}</strong>
+                                                        </div>
+                                                        <button type="button" class="btn-remove-item" data-del-det-rule="${escHtml(item.rule.id)}">Hapus</button>
+                                                    </div>
+                                                    <div style="font-size:13px;font-weight:700;color:#181512;margin-top:6px;">${escHtml(item.typeLabel)}</div>
+                                                    <div style="font-size:11px;color:#6E655F;">${escHtml(item.specText)}</div>
+                                                    <div style="font-size:11.5px;color:#4A6B53;font-weight:600;margin-top:4px;">
+                                                        Aktual: ${item.actualBottles} btl &bull; ${item.actualMl.toLocaleString('id-ID')} ml (${UPP.formatRupiah(item.actualRevenue)})
+                                                    </div>
+                                                    ${buildProgressBarHtml('Progress Botol', item.actualBottles, item.targetBottles, 'btl')}
+                                                    ${buildProgressBarHtml('Progress Volume', item.actualMl, item.targetMl, 'ml')}
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')
+                                }
+                            </div>
+                        </div>
+
+                        <div class="target-config-box">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                                <div>
+                                    <h3 style="margin:0 0 4px;font-size:16px;color:var(--obsidian);">Pengaturan Target Bulanan (${isAllPeriod ? getCurrentMonthStr() : achPeriodFilter})</h3>
+                                    <p style="margin:0;font-size:12.5px;color:#6E655F;">Set target seragam untuk seluruh tim toko, atau ubah angka target langsung di baris individu pada tabel di bawah.</p>
+                                </div>
+                                <form id="formGlobalTarget" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                    <label style="font-size:12px;font-weight:700;">Target ml:
+                                        <input type="number" id="inpGlobalVol" class="target-mini-input" min="50" step="50" value="${targets.defaultVolumeMl}">
+                                    </label>
+                                    <label style="font-size:12px;font-weight:700;">Target Nota:
+                                        <input type="number" id="inpGlobalNota" class="target-mini-input" min="1" step="1" value="${targets.defaultNotas}">
+                                    </label>
+                                    <button type="submit" class="nav-pill-auth" style="border:none;cursor:pointer;padding:8px 14px;font-size:12.5px;">Terapkan Seragam</button>
+                                    <button type="button" id="btnResetCustomTargets" class="btn-mini-action">Reset Target Individu</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <h3 style="margin:0 0 10px;font-size:17px;color:var(--obsidian);">
+                            Klasemen Staf Internal Toko (${internalList.length} Anggota &bull; ${filteredCount} Transaksi Periode Ini)
+                        </h3>
+                        <div class="dash-table-wrap">
+                            <table class="dash-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Nama &amp; Jabatan</th>
+                                        <th>Volume Terjual &amp; Progress Target</th>
+                                        <th>Nota Closing</th>
+                                        <th>Rasio Upsell (Kualitas Tinggi)</th>
+                                        <th>Rasio Bundling (Booster/Malam)</th>
+                                        <th>Target Individu (ml / Nota)</th>
+                                        <th>Total Poin</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${internalList.length ? internalList.map((st, idx) => `
+                                        <tr>
+                                            <td><strong>#${idx + 1}</strong></td>
+                                            <td>
+                                                <strong>${escHtml(st.name)}</strong><br>
+                                                <span class="role-pill ${getRoleBadgeClass(st.roleTitle)}">${escHtml(st.roleDisplay)}</span>
+                                            </td>
+                                            <td>
+                                                <div class="target-progress-wrap">
+                                                    <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+                                                        <strong>${st.volumeMl.toLocaleString('id-ID')} ml</strong>
+                                                        <span style="color:${st.rawVolPct >= 100 ? '#166534' : '#6E655F'};font-weight:700;">${st.rawVolPct}%</span>
+                                                    </div>
+                                                    <div class="target-progress-bar">
+                                                        <div class="target-progress-fill${st.rawVolPct >= 100 ? ' done' : ''}" style="width:${st.volPct}%"></div>
+                                                    </div>
+                                                    <small style="color:#6E655F;">Target: ${st.targetVolumeMl.toLocaleString('id-ID')} ml</small>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <strong>${st.trxCount}</strong> / ${st.targetNotas} nota<br>
+                                                <small style="color:#6E655F;">${st.totalBottles} botol terjual</small>
+                                            </td>
+                                            <td>
+                                                <strong>${st.upsellPct}%</strong><br>
+                                                <small style="color:#6E655F;">${st.highQualityBottles} dari ${st.totalBottles} btl</small>
+                                            </td>
+                                            <td>
+                                                <strong>${st.bundlingPct}%</strong><br>
+                                                <small style="color:#4A6B53;">${st.bundlingNotas} nota (${st.bundlingBottles} btl)</small>
+                                            </td>
+                                            <td>
+                                                <div style="display:flex;gap:4px;align-items:center;">
+                                                    <input type="number" class="target-mini-input" min="50" step="50" value="${st.targetVolumeMl}" data-ind-vol="${st.id}" title="Target ml individu">
+                                                    <input type="number" class="target-mini-input" style="width:56px;" min="1" step="1" value="${st.targetNotas}" data-ind-nota="${st.id}" title="Target nota individu">
+                                                </div>
+                                                ${st.isCustomTarget ? '<small style="color:#B45309;font-weight:700;">Custom Individu</small>' : '<small style="color:#6E655F;">Seragam</small>'}
+                                            </td>
+                                            <td>
+                                                <strong style="font-size:15px;color:var(--obsidian);">${st.points.toLocaleString('id-ID')} pt</strong><br>
+                                                <small style="color:#6E655F;">${UPP.formatRupiah(st.revenue)}</small>
+                                            </td>
+                                        </tr>
+                                    `).join('') : `
+                                        <tr>
+                                            <td colspan="8" style="text-align:center;padding:24px;color:#6E655F;">
+                                                Belum ada staf internal terdaftar. Tambahkan anggota di tab <strong>Tim &amp; Jabatan Toko</strong> terlebih dahulu.
+                                            </td>
+                                        </tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h3 class="section-divider-title">
+                            Klasemen Terpisah: Tim Perbantuan / Marketing / Eksternal (${externalList.length} Personel)
+                        </h3>
+                        <div class="dash-table-wrap">
+                            <table class="dash-table">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Nama &amp; Divisi / Peran</th>
+                                        <th>Total Volume (ml)</th>
+                                        <th>Nota Closing</th>
+                                        <th>Rasio Upsell</th>
+                                        <th>Rasio Bundling</th>
+                                        <th>Omzet Kontribusi</th>
+                                        <th>Poin Berbobot</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${externalList.length ? externalList.map((ext, idx) => `
+                                        <tr>
+                                            <td>${idx + 1}</td>
+                                            <td><strong>${escHtml(ext.name)}</strong> <span class="role-pill lainnya">${escHtml(ext.roleDisplay)}</span></td>
+                                            <td><strong>${ext.volumeMl.toLocaleString('id-ID')} ml</strong> (${ext.totalBottles} btl)</td>
+                                            <td>${ext.trxCount} nota</td>
+                                            <td>${ext.upsellPct}% (${ext.highQualityBottles} btl)</td>
+                                            <td>${ext.bundlingPct}% (${ext.bundlingNotas} nota)</td>
+                                            <td><strong>${UPP.formatRupiah(ext.revenue)}</strong></td>
+                                            <td><strong>${ext.points.toLocaleString('id-ID')} pt</strong></td>
+                                        </tr>
+                                    `).join('') : `
+                                        <tr>
+                                            <td colspan="8" style="text-align:center;padding:20px;color:#6E655F;">
+                                                Belum ada transaksi dari tim perbantuan / marketing pada periode ini.
+                                            </td>
+                                        </tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+
+                    document.getElementById('btnDetailScopeAll')?.addEventListener('click', () => {
+                        detailTargetUiState.scopeMode = 'all';
+                        renderDashboard();
+                    });
+
+                    document.getElementById('btnDetailScopeIndiv')?.addEventListener('click', () => {
+                        detailTargetUiState.scopeMode = 'individual';
+                        if (detailTargetUiState.selectedStaffId) {
+                            detailTargetUiState.viewFilterMember = detailTargetUiState.selectedStaffId;
+                        }
+                        renderDashboard();
+                    });
+
+                    document.getElementById('detTargetStaff')?.addEventListener('change', (e) => {
+                        detailTargetUiState.selectedStaffId = e.target.value;
+                        detailTargetUiState.viewFilterMember = e.target.value || 'all';
+                        renderDashboard();
+                    });
+
+                    document.getElementById('viewFilterMemberSelect')?.addEventListener('change', (e) => {
+                        detailTargetUiState.viewFilterMember = e.target.value;
+                        renderDashboard();
+                    });
+
+                    document.getElementById('detTargetType')?.addEventListener('change', (e) => {
+                        detailTargetUiState.targetType = e.target.value;
+                        renderDashboard();
+                    });
+
+                    document.getElementById('detTargetMode')?.addEventListener('change', (e) => {
+                        detailTargetUiState.modeLabel = e.target.value;
+                    });
+
+                    document.getElementById('detKarakterVol')?.addEventListener('change', (e) => {
+                        detailTargetUiState.karakterVolume = e.target.value;
+                    });
+
+                    document.getElementById('detKarakterQual')?.addEventListener('change', (e) => {
+                        detailTargetUiState.karakterQuality = e.target.value;
+                    });
+
+                    document.getElementById('detTargetBottles')?.addEventListener('input', (e) => {
+                        detailTargetUiState.targetBottles = Math.max(0, Number(e.target.value) || 0);
+                    });
+
+                    document.getElementById('detTargetMl')?.addEventListener('input', (e) => {
+                        detailTargetUiState.targetMl = Math.max(0, Number(e.target.value) || 0);
+                    });
+
+                    const saveDetailRuleHandler = (scope) => {
+                        if (scope === 'individual' && !detailTargetUiState.selectedStaffId) {
+                            alert('Pilih anggota terlebih dahulu untuk target custom per-individu.');
+                            return;
+                        }
+                        if (detailTargetUiState.targetBottles <= 0 && detailTargetUiState.targetMl <= 0) {
+                            alert('Isi minimal Target Botol atau Target Volume (ml) lebih dari 0.');
+                            return;
+                        }
+
+                        upsertDetailedTargetRule({
+                            id: 'dtr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                            scope,
+                            staffId: scope === 'individual' ? detailTargetUiState.selectedStaffId : null,
+                            targetType: detailTargetUiState.targetType,
+                            modeLabel: detailTargetUiState.modeLabel,
+                            karakterVolume: detailTargetUiState.karakterVolume,
+                            karakterQuality: detailTargetUiState.karakterQuality,
+                            targetBottles: detailTargetUiState.targetBottles,
+                            targetMl: detailTargetUiState.targetMl,
+                            updatedAt: new Date().toLocaleString('id-ID')
+                        });
+
+                        if (scope === 'individual' && detailTargetUiState.selectedStaffId) {
+                            detailTargetUiState.viewFilterMember = detailTargetUiState.selectedStaffId;
+                        }
+
+                        renderDashboard();
+                    };
+
+                    document.getElementById('btnApplyDetailAll')?.addEventListener('click', () => saveDetailRuleHandler('all'));
+                    document.getElementById('btnApplyDetailIndiv')?.addEventListener('click', () => saveDetailRuleHandler('individual'));
+
+                    panel.querySelectorAll('[data-del-det-rule]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            deleteDetailedTargetRule(btn.dataset.delDetRule);
+                            renderDashboard();
+                        });
+                    });
+
+                    document.getElementById('achMonthPicker').addEventListener('change', (e) => {
+                        achPeriodFilter = e.target.value || getCurrentMonthStr();
+                        renderDashboard();
+                    });
+
+                    document.getElementById('achAllPeriodToggle').addEventListener('change', (e) => {
+                        achPeriodFilter = e.target.checked ? 'all' : (document.getElementById('achMonthPicker').value || getCurrentMonthStr());
+                        renderDashboard();
+                    });
+
+                    document.getElementById('achSortSelect').addEventListener('change', (e) => {
+                        achSortBy = e.target.value;
+                        renderDashboard();
+                    });
+
+                    document.getElementById('formGlobalTarget').addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const currentT = loadMonthlyTargets(achPeriodFilter);
+                        currentT.defaultVolumeMl = Math.max(50, Number(document.getElementById('inpGlobalVol').value) || 1500);
+                        currentT.defaultNotas = Math.max(1, Number(document.getElementById('inpGlobalNota').value) || 30);
+                        saveMonthlyTargets(achPeriodFilter, currentT);
+                        renderDashboard();
+                    });
+
+                    document.getElementById('btnResetCustomTargets').addEventListener('click', () => {
+                        const currentT = loadMonthlyTargets(achPeriodFilter);
+                        currentT.custom = {};
+                        saveMonthlyTargets(achPeriodFilter, currentT);
+                        renderDashboard();
+                    });
+
+                    panel.querySelectorAll('[data-ind-vol]').forEach(inp => {
+                        inp.addEventListener('change', () => {
+                            const staffId = inp.dataset.indVol;
+                            const currentT = loadMonthlyTargets(achPeriodFilter);
+                            const prev = currentT.custom[staffId] || {};
+                            currentT.custom[staffId] = {
+                                volumeMl: Math.max(50, Number(inp.value) || currentT.defaultVolumeMl),
+                                notas: prev.notas || currentT.defaultNotas
+                            };
+                            saveMonthlyTargets(achPeriodFilter, currentT);
+                            renderDashboard();
+                        });
+                    });
+
+                    panel.querySelectorAll('[data-ind-nota]').forEach(inp => {
+                        inp.addEventListener('change', () => {
+                            const staffId = inp.dataset.indNota;
+                            const currentT = loadMonthlyTargets(achPeriodFilter);
+                            const prev = currentT.custom[staffId] || {};
+                            currentT.custom[staffId] = {
+                                volumeMl: prev.volumeMl || currentT.defaultVolumeMl,
+                                notas: Math.max(1, Number(inp.value) || currentT.defaultNotas)
+                            };
+                            saveMonthlyTargets(achPeriodFilter, currentT);
+                            renderDashboard();
+                        });
+                    });
+
+                // =====================================================================
+                // TAB 1: KATALOG BO / PM / FS / TE / NA & INPUT PARFUM BARU TOKO
+                // =====================================================================
+                } else if (activeTab === 'catalog') {
+                    const todayStr = getTodayIsoDateStr();
+                    const defaultExpiry = computeNaExpiryDateStr(todayStr);
+                    const customAromas = getStoreNewCustomAromas();
+
+                    panel.innerHTML = `
+                        <div class="catalog-subtabs">
+                            <button type="button" class="catalog-subtab${activeCatalogSubtab === 'NEW_AROMA' ? ' active' : ''}" data-csub="NEW_AROMA">
+                                + Input Parfum Baru (Otomatis NA)
+                            </button>
+                            <button type="button" class="catalog-subtab${activeCatalogSubtab === 'MANAGE_PROMO' ? ' active' : ''}" data-csub="MANAGE_PROMO">
+                                Atur FS / TE / NA (Sinkron ke HTML &amp; POS)
+                            </button>
+                            <button type="button" class="catalog-subtab${activeCatalogSubtab === 'LOCKED_PUSAT' ? ' active' : ''}" data-csub="LOCKED_PUSAT">
+                                BO &amp; PM (Terkunci / Mutlak Pusat)
+                            </button>
+                        </div>
+
+                        <div id="catalogSubContent"></div>
+                    `;
+
+                    panel.querySelectorAll('[data-csub]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            activeCatalogSubtab = btn.dataset.csub;
+                            renderDashboard();
+                        });
+                    });
+
+                    const subBox = document.getElementById('catalogSubContent');
+
+                    if (activeCatalogSubtab === 'NEW_AROMA') {
+                        subBox.innerHTML = `
+                            <div class="new-aroma-card">
+                                <h3 style="margin:0 0 6px;font-size:18px;color:var(--obsidian);">Tambah Parfum Baru Masuk ke Toko</h3>
+                                <p style="margin:0 0 14px;font-size:12.5px;color:#6E655F;">
+                                    Parfum baru otomatis berstatus <strong>New Arrival (NA)</strong> hingga <strong>akhir bulan berikutnya</strong> dari tanggal masuk (misal masuk <code>2026-12-09</code> &rarr; berlaku sampai <code>2027-01-31</code>; masuk <code>2027-01-01</code> &rarr; berlaku sampai <code>2027-02-28/29</code>). Jika termasuk seri Timur Tengah &amp; Eropa, centang <strong>Juga Masuk TE</strong>. <em>(BO, PM, dan FS tidak dibuka untuk parfum baru).</em>
+                                </p>
+
+                                <form id="formAddNewAroma">
+                                    <div class="new-aroma-grid">
+                                        <div class="field-group">
+                                            <label for="naNamaBesar">Nama Besar *</label>
+                                            <input type="text" id="naNamaBesar" class="dash-input" placeholder="Contoh: Velvet Oud" required>
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="naNamaKecil">Nama Kecil (opsional)</label>
+                                            <input type="text" id="naNamaKecil" class="dash-input" placeholder="Kosongkan jika sama dengan Nama Besar">
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="naSource">Jenis / Kategori *</label>
+                                            <select id="naSource" class="dash-input">
+                                                <option value="Inspired">Inspired</option>
+                                                <option value="Karakter">Karakter</option>
+                                            </select>
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="naTopNote">Top Note</label>
+                                            <input type="text" id="naTopNote" class="dash-input" placeholder="Contoh: Bergamot, Lemon">
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="naMiddleNote">Middle Note</label>
+                                            <input type="text" id="naMiddleNote" class="dash-input" placeholder="Contoh: Mawar, Melati">
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="naBaseNote">Base Note</label>
+                                            <input type="text" id="naBaseNote" class="dash-input" placeholder="Contoh: Vanila, Cendana, Musk">
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="naEntryDate">Tanggal Masuk *</label>
+                                            <input type="date" id="naEntryDate" class="dash-input" value="${todayStr}" required>
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="naExpiryPreview">Berlaku NA Sampai (Otomatis)</label>
+                                            <input type="text" id="naExpiryPreview" class="dash-input" value="${defaultExpiry}" readonly style="background:#F3F4F6;font-weight:700;">
+                                        </div>
+                                        <div class="field-group" style="justify-content:flex-end;">
+                                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:9px 12px;background:#FFF;border:1.5px solid var(--border-soft);border-radius:12px;">
+                                                <input type="checkbox" id="naAlsoTe">
+                                                <span>Juga masuk kategori <strong>TE (Timteng &amp; Eropa)</strong></span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="nav-pill-auth" style="border:none;cursor:pointer;padding:10px 20px;">+ Simpan Parfum Baru &amp; Aktifkan NA</button>
+                                </form>
+                            </div>
+
+                            <h3 style="margin:0 0 10px;font-size:17px;color:var(--obsidian);">Daftar Parfum Baru Buatan Toko (${customAromas.length})</h3>
+                            <div class="dash-table-wrap">
+                                <table class="dash-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama Besar / Nama Kecil</th>
+                                            <th>Jenis</th>
+                                            <th>Notes (Top / Middle / Base)</th>
+                                            <th>Tanggal Masuk</th>
+                                            <th>Berlaku NA Sampai</th>
+                                            <th>Status &amp; Promo</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${customAromas.length ? customAromas.map(c => `
+                                            <tr>
+                                                <td>
+                                                    <strong>${escHtml(c.namaBesar)}</strong><br>
+                                                    <small style="color:#6E655F;">Kecil: ${escHtml(c.namaKecil)}</small>
+                                                </td>
+                                                <td><span class="pill-tag active-na">${escHtml(c.source)}</span></td>
+                                                <td>
+                                                    <small><strong>T:</strong> ${escHtml(c.topNote || '-')}</small><br>
+                                                    <small><strong>M:</strong> ${escHtml(c.middleNote || '-')}</small><br>
+                                                    <small><strong>B:</strong> ${escHtml(c.baseNote || '-')}</small>
+                                                </td>
+                                                <td>${escHtml(c.entryDate)}</td>
+                                                <td><strong>${escHtml(c.naExpiresAt)}</strong></td>
+                                                <td>
+                                                    ${c.naActive
+                                                        ? '<span class="pill-tag active-na">NA Aktif</span>'
+                                                        : '<span class="pill-tag expired-na">Masa NA Berakhir</span>'}
+                                                    ${c.alsoTe ? ' <span class="pill-tag te-tag">+ TE</span>' : ''}
+                                                </td>
+                                                <td>
+                                                    <button type="button" class="btn-mini-action danger" data-del-custom-na="${escHtml(c.id)}">Hapus</button>
+                                                </td>
+                                            </tr>
+                                        `).join('') : `
+                                            <tr>
+                                                <td colspan="7" style="text-align:center;padding:22px;color:#6E655F;">
+                                                    Belum ada parfum baru yang ditambahkan secara manual oleh Kepala Toko / Asisten Kepala Toko.
+                                                </td>
+                                            </tr>
+                                        `}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+
+                        const entryDateInp = document.getElementById('naEntryDate');
+                        const expiryPrevInp = document.getElementById('naExpiryPreview');
+                        entryDateInp.addEventListener('change', () => {
+                            expiryPrevInp.value = computeNaExpiryDateStr(entryDateInp.value || todayStr);
+                        });
+
+                        document.getElementById('formAddNewAroma').addEventListener('submit', (e) => {
+                            e.preventDefault();
+                            const namaBesar = document.getElementById('naNamaBesar').value.trim();
+                            const namaKecil = document.getElementById('naNamaKecil').value.trim() || namaBesar;
+                            const source = document.getElementById('naSource').value === 'Karakter' ? 'Karakter' : 'Inspired';
+                            const topNote = document.getElementById('naTopNote').value.trim();
+                            const middleNote = document.getElementById('naMiddleNote').value.trim();
+                            const baseNote = document.getElementById('naBaseNote').value.trim();
+                            const entryDate = entryDateInp.value || todayStr;
+                            const naExpiresAt = computeNaExpiryDateStr(entryDate);
+                            const alsoTe = document.getElementById('naAlsoTe').checked;
+
+                            if (!namaBesar) return;
+
+                            saveNewCustomAroma({
+                                id: 'custom-na-' + Date.now(),
+                                namaBesar,
+                                namaKecil,
+                                source,
+                                topNote,
+                                middleNote,
+                                baseNote,
+                                entryDate,
+                                naExpiresAt,
+                                alsoTe,
+                                createdBy: user.name || 'Pimpinan Toko'
+                            });
+
+                            alert(`Parfum baru "${namaBesar}" disimpan! Otomatis masuk NA sampai ${naExpiresAt}${alsoTe ? ' dan juga masuk TE' : ''}.`);
+                            renderDashboard();
+                        });
+
+                        subBox.querySelectorAll('[data-del-custom-na]').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                if (confirm('Hapus data parfum baru ini dari daftar toko?')) {
+                                    deleteNewCustomAroma(btn.dataset.delCustomNa);
+                                    renderDashboard();
+                                }
+                            });
+                        });
+
+                    } else if (activeCatalogSubtab === 'MANAGE_PROMO') {
+                        const groupEntries = getActiveGroupEntries(activeEditableGroup);
+                        const allInspired = typeof inspiredAromas !== 'undefined' && Array.isArray(inspiredAromas) ? inspiredAromas : [];
+                        const allKarakter = typeof karakterAromas !== 'undefined' && Array.isArray(karakterAromas) ? karakterAromas : [];
+
+                        subBox.innerHTML = `
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    <button type="button" class="catalog-subtab${activeEditableGroup === 'FS' ? ' active' : ''}" data-grp="FS">Flash Sale (FS)</button>
+                                    <button type="button" class="catalog-subtab${activeEditableGroup === 'TE' ? ' active' : ''}" data-grp="TE">Timteng &amp; Eropa (TE)</button>
+                                    <button type="button" class="catalog-subtab${activeEditableGroup === 'NA' ? ' active' : ''}" data-grp="NA">New Arrival (NA)</button>
+                                </div>
+                                <button type="button" id="btnResetGroupDefault" class="btn-mini-action">Reset ${activeEditableGroup} ke Default Pusat</button>
+                            </div>
+
+                            <form id="formAddGroupItem" class="consultant-form-row" style="background:var(--bg-ivory);padding:14px;border-radius:14px;border:1px solid var(--border-soft);margin-bottom:16px;">
+                                <select id="grpSrcSelect" class="dash-input" style="min-width:140px;">
+                                    <option value="Inspired">Inspired</option>
+                                    <option value="Karakter">Karakter</option>
+                                </select>
+                                <input type="number" id="grpNoInput" class="dash-input" style="min-width:140px;" placeholder="Nomor di aromas_data (opsional)">
+                                <input type="text" id="grpCustomNameInput" class="dash-input" style="min-width:210px;" placeholder="Atau nama manual (jika belum di data)">
+                                <button type="submit" class="nav-pill-auth" style="border:none;cursor:pointer;padding:9px 16px;">+ Tambah ke ${activeEditableGroup}</button>
+                            </form>
+
+                            <p style="font-size:12.5px;color:#6E655F;margin:0 0 12px;">
+                                Perubahan di <strong>${activeEditableGroup}</strong> langsung tersimpan ke browser dan sinkron ke halaman <code>${activeEditableGroup === 'FS' ? 'flash-sale.html' : (activeEditableGroup === 'TE' ? 'timteng-eropa.html' : 'new-arrival.html')}</code> serta POS Kasir.
+                            </p>
+
+                            <div class="dash-table-wrap">
+                                <table class="dash-table">
+                                    <thead>
+                                        <tr>
+                                            <th>No</th>
+                                            <th>Jenis</th>
+                                            <th>Item Parfum</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${groupEntries.length ? groupEntries.map((item, idx) => `
+                                            <tr>
+                                                <td>${idx + 1}</td>
+                                                <td>${escHtml(item.source || item.type || 'Inspired')}</td>
+                                                <td><strong>${escHtml(item.label || item.nama || ('#' + item.no))}</strong></td>
+                                                <td>
+                                                    <button type="button" class="btn-mini-action danger" data-del-grp-idx="${idx}">Keluarkan</button>
+                                                </td>
+                                            </tr>
+                                        `).join('') : `
+                                            <tr><td colspan="4" style="text-align:center;padding:20px;color:#6E655F;">Daftar ${activeEditableGroup} masih kosong.</td></tr>
+                                        `}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+
+                        subBox.querySelectorAll('[data-grp]').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                activeEditableGroup = btn.dataset.grp;
+                                renderDashboard();
+                            });
+                        });
+
+                        document.getElementById('btnResetGroupDefault').addEventListener('click', () => {
+                            if (confirm(`Kembalikan daftar ${activeEditableGroup} ke pengaturan default pusat?`)) {
+                                resetGroupEntries(activeEditableGroup);
+                                renderDashboard();
+                            }
+                        });
+
+                        document.getElementById('formAddGroupItem').addEventListener('submit', (e) => {
+                            e.preventDefault();
+                            const src = document.getElementById('grpSrcSelect').value === 'Karakter' ? 'Karakter' : 'Inspired';
+                            const noRaw = document.getElementById('grpNoInput').value.trim();
+                            const customNm = document.getElementById('grpCustomNameInput').value.trim();
+                            const gudang = src === 'Karakter' ? allKarakter : allInspired;
+
+                            const nextList = [...groupEntries];
+
+                            if (noRaw !== '') {
+                                const noNum = Number(noRaw);
+                                const found = gudang.find(a => a.no === noNum);
+                                const nm = found ? (src === 'Karakter' ? found.namaBesar : found.namaKecil) : (customNm || `${src} #${noNum}`);
+                                nextList.push({
+                                    source: src,
+                                    type: src,
+                                    no: noNum,
+                                    label: `${nm} (#${noNum})`
+                                });
+                            } else if (customNm) {
+                                nextList.push({
+                                    source: src,
+                                    type: src,
+                                    customName: customNm,
+                                    label: `${customNm} (Non-katalog)`
+                                });
+                            } else {
+                                alert('Isi nomor parfum di aromas_data atau nama parfum manual terlebih dahulu.');
+                                return;
+                            }
+
+                            saveGroupEntries(activeEditableGroup, nextList);
+                            renderDashboard();
+                        });
+
+                        subBox.querySelectorAll('[data-del-grp-idx]').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                const idx = Number(btn.dataset.delGrpIdx);
+                                const nextList = groupEntries.filter((_, i) => i !== idx);
+                                saveGroupEntries(activeEditableGroup, nextList);
+                                renderDashboard();
+                            });
+                        });
+
+                    } else if (activeCatalogSubtab === 'LOCKED_PUSAT') {
+                        const boList = typeof getBoosterAromas === 'function' ? getBoosterAromas() : [];
+                        const pmList = typeof getParfumMalamAromas === 'function' ? getParfumMalamAromas() : [];
+
+                        subBox.innerHTML = `
+                            <div class="locked-banner">
+                                <strong>Terkunci (Mutlak Pusat):</strong> Daftar <strong>Booster Layering (BO1–BO4)</strong> dan <strong>Parfum Malam (PM)</strong> ditetapkan langsung oleh pusat dan tidak dapat diubah atau ditimpa dari dashboard toko.
+                            </div>
+
+                            <h3 style="margin:0 0 10px;font-size:17px;color:var(--obsidian);">Booster Layering Resmi (BO1–BO4)</h3>
+                            <div class="dash-table-wrap" style="margin-bottom:22px;">
+                                <table class="dash-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Kode</th>
+                                            <th>No. Karakter</th>
+                                            <th>Nama</th>
+                                            <th>Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${boList.map((b, i) => `
+                                            <tr>
+                                                <td><strong>BO${i + 1}</strong></td>
+                                                <td>#${b.no}</td>
+                                                <td><strong>${escHtml(b.namaBesar || b.namaKecil || '-')}</strong></td>
+                                                <td><small>Top: ${escHtml(b.topNote || '-')} | Mid: ${escHtml(b.middleNote || '-')} | Base: ${escHtml(b.baseNote || '-')}</small></td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <h3 style="margin:0 0 10px;font-size:17px;color:var(--obsidian);">Parfum Malam Resmi (PM)</h3>
+                            <div class="dash-table-wrap">
+                                <table class="dash-table">
+                                    <thead>
+                                        <tr>
+                                            <th>No</th>
+                                            <th>No. Inspired</th>
+                                            <th>Nama Parfum Malam</th>
+                                            <th>Acuan Inspired</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${pmList.map((p, i) => `
+                                            <tr>
+                                                <td>${i + 1}</td>
+                                                <td>#${p.no}</td>
+                                                <td><strong>${escHtml(p.nama)}</strong></td>
+                                                <td>${escHtml(p.namaKecil || '-')}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    }
+
+                // =====================================================================
+                // TAB 2: MANAJEMEN TIM & JABATAN TOKO
+                // =====================================================================
+                } else if (activeTab === 'consultants') {
+                    panel.innerHTML = `
+                        <div class="consultant-add-card">
+                            <h3 style="margin:0 0 6px;font-size:18px;color:var(--obsidian);">Tambah Anggota Toko ke POS Kasir</h3>
+                            <p style="margin:0 0 12px;font-size:13px;color:#6E655F;">
+                                Daftar otomatis diurutkan berdasarkan hierarki jabatan (<strong>Kepala Toko &rarr; Asisten Kepala Toko &rarr; Kasir &rarr; Konsultan &rarr; Lainnya</strong>), lalu berdasarkan abjad nama <strong>A–Z</strong>.
+                            </p>
+                            <form id="formAddStaff" class="consultant-form-row">
+                                <input type="text" id="newStaffName" class="dash-input" placeholder="Nama anggota (mis. Dedi, Caca, Imka, Ahmad)..." required>
+                                <select id="newStaffRole" class="dash-input" style="min-width:190px;">
+                                    ${ROLE_OPTIONS.map(r => `<option value="${r}">${r}</option>`).join('')}
+                                </select>
+                                <input type="text" id="newStaffCustomRole" class="dash-input" style="display:none;min-width:185px;" placeholder="Keterangan posisi (mis. Perbantuan)">
+                                <input type="text" id="newStaffCode" class="dash-input" style="min-width:140px;" placeholder="Shift / Kode (opsional)">
+                                <button type="submit" class="nav-pill-auth" style="border:none;cursor:pointer;padding:10px 18px;">+ Tambahkan Anggota</button>
+                            </form>
+                        </div>
+
+                        <div class="dash-table-wrap">
+                            <table class="dash-table">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Nama Anggota</th>
+                                        <th>Jabatan / Posisi</th>
+                                        <th>Shift / Kode</th>
+                                        <th>Status di POS</th>
+                                        <th>Transaksi Dilayani</th>
+                                        <th>Botol</th>
+                                        <th>Omzet Dilayani</th>
+                                        <th>Aksi Pimpinan Toko</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${roster.length ? roster.map((m, idx) => {
+                                        const st = serverStatsByName[m.name] || { trx: 0, bottles: 0, rev: 0 };
+                                        const isActive = m.active !== false;
+                                        const roleDisplay = formatMemberRole(m);
+                                        const pillCls = getRoleBadgeClass(m.roleTitle);
+                                        return `
+                                            <tr>
+                                                <td>${idx + 1}</td>
+                                                <td><strong>${escHtml(m.name)}</strong></td>
+                                                <td><span class="role-pill ${pillCls}">${escHtml(roleDisplay)}</span></td>
+                                                <td>${escHtml(m.code || '-')}</td>
+                                                <td>
+                                                    ${isActive
+                                                        ? '<span class="stock-badge ok">Aktif di POS</span>'
+                                                        : '<span class="stock-badge out">Nonaktif</span>'}
+                                                </td>
+                                                <td>${st.trx} transaksi</td>
+                                                <td>${st.bottles} btl</td>
+                                                <td><strong>${UPP.formatRupiah(st.rev)}</strong></td>
+                                                <td>
+                                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                                        <button type="button" class="btn-mini-action" data-edit-role="${m.id}">Ubah Jabatan</button>
+                                                        <button type="button" class="btn-mini-action" data-toggle-staff="${m.id}">
+                                                            ${isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                                                        </button>
+                                                        <button type="button" class="btn-mini-action danger" data-del-staff="${m.id}">Hapus</button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('') : `
+                                        <tr>
+                                            <td colspan="9" style="text-align:center;padding:28px;color:#6E655F;">
+                                                Belum ada anggota tetap toko yang ditambahkan. Isi form di atas untuk menambahkan Kepala Toko, Asisten Kepala Toko, Kasir, atau Konsultan.
+                                            </td>
+                                        </tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+
+                    const roleSelect = document.getElementById('newStaffRole');
+                    const customRoleInput = document.getElementById('newStaffCustomRole');
+                    roleSelect.addEventListener('change', () => {
+                        if (roleSelect.value === 'Lainnya') {
+                            customRoleInput.style.display = 'inline-block';
+                            customRoleInput.required = true;
+                            customRoleInput.focus();
+                        } else {
+                            customRoleInput.style.display = 'none';
+                            customRoleInput.required = false;
+                            customRoleInput.value = '';
+                        }
+                    });
+
+                    document.getElementById('formAddStaff').addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const nameVal = document.getElementById('newStaffName').value.trim();
+                        const roleVal = roleSelect.value;
+                        const customDetail = customRoleInput.value.trim();
+                        const codeVal = document.getElementById('newStaffCode').value.trim();
+
+                        if (!nameVal) return;
+                        if (roleVal === 'Lainnya' && !customDetail) {
+                            alert('Masukkan keterangan posisi untuk kategori Lainnya.');
+                            customRoleInput.focus();
+                            return;
+                        }
+
+                        const current = loadStaffRoster();
+                        if (current.some(c => c.name.toLowerCase() === nameVal.toLowerCase())) {
+                            alert(`Anggota bernama "${nameVal}" sudah terdaftar.`);
+                            return;
+                        }
+                        current.push({
+                            id: 'staff-' + Date.now(),
+                            name: nameVal,
+                            roleTitle: roleVal,
+                            customRoleDetail: roleVal === 'Lainnya' ? customDetail : '',
+                            code: codeVal,
+                            active: true
+                        });
+                        saveStaffRoster(current);
+                        renderDashboard();
+                    });
+
+                    panel.querySelectorAll('[data-edit-role]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const list = loadStaffRoster();
+                            const target = list.find(x => x.id === btn.dataset.editRole);
+                            if (!target) return;
+                            const choice = prompt(
+                                `Pilih jabatan baru untuk ${target.name}:\n` +
+                                `1. Kepala Toko\n` +
+                                `2. Asisten Kepala Toko\n` +
+                                `3. Kasir\n` +
+                                `4. Konsultan\n` +
+                                `5. Lainnya\n\n` +
+                                `Ketik angka 1-5 atau nama jabatannya:`,
+                                target.roleTitle || 'Konsultan'
+                            );
+                            if (choice === null) return;
+                            const clean = choice.trim();
+                            const mapNum = {
+                                '1': 'Kepala Toko',
+                                '2': 'Asisten Kepala Toko',
+                                '3': 'Kasir',
+                                '4': 'Konsultan',
+                                '5': 'Lainnya'
+                            };
+                            const matchedRole = mapNum[clean] || ROLE_OPTIONS.find(r => r.toLowerCase() === clean.toLowerCase());
+                            if (!matchedRole) {
+                                alert('Pilihan jabatan tidak valid. Gunakan angka 1-5 atau nama jabatan yang tersedia.');
+                                return;
+                            }
+                            if (matchedRole === 'Lainnya') {
+                                const detail = prompt(`Masukkan keterangan posisi Lainnya untuk ${target.name} (mis. Marketing / Perbantuan):`, target.customRoleDetail || '');
+                                if (!detail || !detail.trim()) return;
+                                target.customRoleDetail = detail.trim();
+                            } else {
+                                target.customRoleDetail = '';
+                            }
+                            target.roleTitle = matchedRole;
+                            saveStaffRoster(list);
+                            renderDashboard();
+                        });
+                    });
+
+                    panel.querySelectorAll('[data-toggle-staff]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const list = loadStaffRoster();
+                            const target = list.find(x => x.id === btn.dataset.toggleStaff);
+                            if (target) {
+                                target.active = !(target.active !== false);
+                                saveStaffRoster(list);
+                                renderDashboard();
+                            }
+                        });
+                    });
+
+                    panel.querySelectorAll('[data-del-staff]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const list = loadStaffRoster();
+                            const target = list.find(x => x.id === btn.dataset.delStaff);
+                            if (target && confirm(`Hapus "${target.name}" dari daftar tim toko?`)) {
+                                saveStaffRoster(list.filter(x => x.id !== btn.dataset.delStaff));
+                                renderDashboard();
+                            }
+                        });
+                    });
+
+                // =====================================================================
+                // TAB 3: ANALISA AROMA & PERFORMA PELAYANAN
+                // =====================================================================
+                } else if (activeTab === 'analytics') {
+                    const topAromas = Object.entries(aromaStats)
+                        .sort((a, b) => b[1].qty - a[1].qty)
+                        .slice(0, 8);
+                    const maxAromaQty = topAromas.length ? topAromas[0][1].qty : 1;
+
+                    const srvEntries = Object.entries(serverStatsByLabel).sort((a, b) => b[1].rev - a[1].rev);
+                    const maxSrvRev = srvEntries.length ? srvEntries[0][1].rev : 1;
+
+                    panel.innerHTML = `
+                        <div class="analytics-grid">
+                            <div class="analytics-box">
+                                <h3>Top Aroma Paling Laris</h3>
+                                ${topAromas.length ? topAromas.map(([name, st]) => `
+                                    <div class="bar-item">
+                                        <div class="bar-label-row">
+                                            <span>${escHtml(name)}</span>
+                                            <span>${st.qty} btl (${UPP.formatRupiah(st.rev)})</span>
+                                        </div>
+                                        <div class="bar-track">
+                                            <div class="bar-fill" style="width:${Math.round((st.qty / maxAromaQty) * 100)}%"></div>
+                                        </div>
+                                    </div>
+                                `).join('') : '<p style="color:#6E655F;font-size:13px;">Belum ada data penjualan.</p>'}
+                            </div>
+
+                            <div class="analytics-box">
+                                <h3>Performa Pelayanan (Tim Toko &amp; Perbantuan/Marketing)</h3>
+                                ${srvEntries.length ? srvEntries.map(([label, st]) => `
+                                    <div class="bar-item">
+                                        <div class="bar-label-row">
+                                            <span>${escHtml(label)} (${st.trx} trx &bull; ${st.bottles} btl)</span>
+                                            <span>${UPP.formatRupiah(st.rev)}</span>
+                                        </div>
+                                        <div class="bar-track">
+                                            <div class="bar-fill" style="width:${Math.round((st.rev / maxSrvRev) * 100)}%"></div>
+                                        </div>
+                                    </div>
+                                `).join('') : '<p style="color:#6E655F;font-size:13px;">Belum ada transaksi POS yang tercatat.</p>'}
+
+                                <h4 style="margin:18px 0 10px;font-size:14px;">Omzet per Kanal:</h4>
+                                ${Object.entries(channelStats).map(([ch, rev]) => `
+                                    <div class="bar-label-row" style="padding:8px 12px;background:#FFF;border-radius:10px;border:1px solid var(--border-soft);margin-bottom:8px;">
+                                        <span>${escHtml(ch)}</span>
+                                        <span style="color:var(--sage);">${UPP.formatRupiah(rev)}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+
+                // =====================================================================
+                // TAB 4: RIWAYAT TRANSAKSI
+                // =====================================================================
+                } else if (activeTab === 'orders') {
+                    panel.innerHTML = `
+                        <div class="dash-table-wrap">
+                            <table class="dash-table">
+                                <thead>
+                                    <tr>
+                                        <th>No. Transaksi</th>
+                                        <th>Kanal &amp; Dilayani Oleh</th>
+                                        <th>Pelanggan</th>
+                                        <th>Rincian Item &amp; Takaran Bibit</th>
+                                        <th>Pembayaran</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${orders.length ? [...orders].reverse().map(o => `
+                                        <tr>
+                                            <td><strong>${escHtml(o.id)}</strong><br><small style="color:#6E655F;">${escHtml(o.createdAt || o.date || '')}</small></td>
+                                            <td>
+                                                ${escHtml(o.channel || 'Web')}<br>
+                                                <small style="color:#181512;font-weight:700;">Dilayani: ${escHtml(o.consultantName || '-')}</small><br>
+                                                <small style="color:#6E655F;">Kasir: ${escHtml(o.cashier || '-')}</small>
+                                            </td>
+                                            <td>${escHtml(o.customerName || '-')}</td>
+                                            <td>
+                                                ${(o.items || []).map(it => `
+                                                    <div style="margin-bottom:4px;">
+                                                        <strong>${escHtml(it.aromaName)}</strong> (${escHtml(it.quality)} ${it.volumeMl}ml${it.isCustomMl ? ' Custom' : ''}, ${escHtml(it.bottleName)}) x${it.qty}
+                                                        <br><small style="color:#4A6B53;">Bibit: ${(it.bibitMl || 0) * it.qty}ml | Pelarut: ${(it.pelarutMl || 0) * it.qty}ml</small>
+                                                    </div>
+                                                `).join('')}
+                                            </td>
+                                            <td>${escHtml(o.paymentMethod || '-')}</td>
+                                            <td><strong>${UPP.formatRupiah(o.totalAmount || 0)}</strong></td>
+                                        </tr>
+                                    `).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:#6E655F;">Belum ada riwayat transaksi.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+
+                // =====================================================================
+                // TAB 5: MANAJEMEN STOK BOTOL
+                // =====================================================================
+                } else if (activeTab === 'bottles') {
+                    panel.innerHTML = `
+                        <div class="table-toolbar">
+                            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                                <input type="search" id="bottleSearchInput" class="dash-input" placeholder="Cari nama botol (mis. Lelabo, Kotak, 30ml)...">
+                                <select id="bottleStatusFilter" class="dash-input" style="min-width:170px;">
+                                    <option value="all">Semua Status Stok</option>
+                                    <option value="low">Stok Menipis (&le; 5)</option>
+                                    <option value="out">Stok Habis (0)</option>
+                                </select>
+                            </div>
+                            <button type="button" id="btnSaveBottleStock" class="nav-pill-auth" style="border:none;cursor:pointer;">Simpan Semua Perubahan Stok</button>
+                        </div>
+                        <div class="dash-table-wrap">
+                            <table class="dash-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nama Varian Botol</th>
+                                        <th>Kapasitas</th>
+                                        <th>Seri Karakter</th>
+                                        <th>Status</th>
+                                        <th>Atur Stok Fisik</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bottleTableBody"></tbody>
+                            </table>
+                        </div>
+                    `;
+
+                    const workingBottles = bottles.map(b => ({ ...b }));
+
+                    function renderBottleRows() {
+                        const q = document.getElementById('bottleSearchInput').value.toLowerCase().trim();
+                        const stFilter = document.getElementById('bottleStatusFilter').value;
+                        const tbody = document.getElementById('bottleTableBody');
+
+                        const filtered = workingBottles.filter(b => {
+                            if (stFilter === 'low' && b.stok > 5) return false;
+                            if (stFilter === 'out' && b.stok > 0) return false;
+                            if (q && !b.name.toLowerCase().includes(q) && !String(b.ml).includes(q)) return false;
+                            return true;
+                        });
+
+                        tbody.innerHTML = filtered.map(b => {
+                            const statusBadge = b.stok <= 0
+                                ? '<span class="stock-badge out">Habis</span>'
+                                : (b.stok <= 5 ? '<span class="stock-badge low">Menipis</span>' : '<span class="stock-badge ok">Tersedia</span>');
+                            return `
+                                <tr>
+                                    <td><small>${escHtml(b.id)}</small></td>
+                                    <td><strong>${escHtml(b.name)}</strong></td>
+                                    <td>${b.ml} ml</td>
+                                    <td>${b.karakterAllowed ? 'Ya (Resmi)' : 'Inspired / Umum'}</td>
+                                    <td>${statusBadge}</td>
+                                    <td>
+                                        <div class="stock-ctrl">
+                                            <button type="button" data-bdec="${b.id}">&minus;</button>
+                                            <input type="number" min="0" value="${b.stok}" data-binp="${b.id}">
+                                            <button type="button" data-binc="${b.id}">+</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('');
+
+                        tbody.querySelectorAll('[data-bdec]').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                const target = workingBottles.find(x => x.id === btn.dataset.bdec);
+                                if (target && target.stok > 0) { target.stok--; renderBottleRows(); }
+                            });
+                        });
+                        tbody.querySelectorAll('[data-binc]').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                const target = workingBottles.find(x => x.id === btn.dataset.binc);
+                                if (target) { target.stok++; renderBottleRows(); }
+                            });
+                        });
+                        tbody.querySelectorAll('[data-binp]').forEach(inp => {
+                            inp.addEventListener('change', () => {
+                                const target = workingBottles.find(x => x.id === inp.dataset.binp);
+                                if (target) { target.stok = Math.max(0, Number(inp.value) || 0); renderBottleRows(); }
+                            });
+                        });
+                    }
+
+                    document.getElementById('bottleSearchInput').addEventListener('input', renderBottleRows);
+                    document.getElementById('bottleStatusFilter').addEventListener('change', renderBottleRows);
+                    document.getElementById('btnSaveBottleStock').addEventListener('click', () => {
+                        saveBottlesSafe(workingBottles);
+                        alert('Stok fisik botol berhasil diperbarui dan langsung tersinkron ke Katalog & POS Kasir!');
+                        renderDashboard();
+                    });
+
+                    renderBottleRows();
+
+                // =====================================================================
+                // TAB 6: REKAP PENDAPATAN HARIAN, SHIFT & GRAFIK INTERAKTIF
+                // =====================================================================
+                } else if (activeTab === 'revenue_recap') {
+                    if (window.UPP_REVENUE) {
+                        window.UPP_REVENUE.renderTab(panel, orders, UPP.formatRupiah, classifyItemForDetailType, renderDashboard);
+                    }
+                }
+            }
+
+            renderDashboard();
+        });
+    </script>
+</body>
+</html>

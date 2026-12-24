@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booster Parfum - urBANtul</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="booster-style.css"> <style>
+        /* Anda bisa menambahkan atau override gaya di sini jika diperlukan khusus untuk booster.html */
+        /* Misalnya, jika ada penyesuaian margin untuk main content di halaman ini */
+        .booster-page-container {
+            margin-top: 20px; /* Contoh: Sedikit lebih atas dari margin default */
+            /* max-width: 960px; /* Sesuaikan dengan layout keseluruhan website Anda */
+            /* margin-left: auto; */
+            /* margin-right: auto; */
+            /* padding: 0 15px; */
+        }
+
+        /* Jika ada override untuk padding page-main-title di halaman ini */
+        .booster-page-container .page-main-title {
+            margin-top: 20px; /* Sesuaikan jarak dari header */
+            margin-bottom: 30px; /* Jarak ke grid card */
+        }
+    </style>
+</head>
+<body>
+    <script src="layout.js"></script>
+
+    <main class="booster-page-container"> <h1 class="page-main-title">AROMA BOOSTER</h1>
+
+        <section class="booster-cards-section">
+            <div class="booster-cards-grid">
+                <div class="booster-card bo1"><span>BO1</span></div>
+                <div class="booster-card bo2"><span>BO2</span></div>
+                <div class="booster-card bo3"><span>BO3</span></div>
+                <div class="booster-card bo4"><span>BO4</span></div>
+            </div>
+        </section>
+
+        <div id="aroma-display-container">
+            <p>Memuat daftar aroma Booster...</p>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="script.js"></script>
+    <script src="data/aromas_data.js"></script>
+    <script src="aromaClassifier.js"></script>
+
+</body>
+</html>

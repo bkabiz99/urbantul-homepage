@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keranjang &amp; Checkout — urBANtul | Urban Perfume Point</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .cart-wrapper {
+            max-width: 1080px;
+            margin: 28px auto;
+            padding: 0 18px;
+        }
+
+        .cart-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .cart-header-bar h1 {
+            font-size: 30px;
+            color: var(--obsidian);
+            margin: 0;
+        }
+
+        .cart-layout {
+            display: grid;
+            grid-template-columns: 1.35fr 0.85fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .cart-panel, .checkout-panel {
+            background: var(--surface-white);
+            border: 1px solid var(--border-soft);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .cart-item-block {
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .cart-item-block:last-child {
+            border-bottom: none;
+        }
+
+        .cart-item-card {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .cart-item-img {
+            width: 76px;
+            height: 76px;
+            border-radius: 14px;
+            object-fit: contain;
+            background: var(--bg-ivory);
+            border: 1px solid var(--border-soft);
+            padding: 6px;
+            flex-shrink: 0;
+        }
+
+        .cart-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .cart-item-title {
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--obsidian);
+            margin: 0 0 4px;
+        }
+
+        .cart-item-spec {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 0 0 4px;
+        }
+
+        .cart-item-perk {
+            font-size: 11.5px;
+            color: var(--sage);
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .cart-item-right {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .cart-item-price {
+            font-weight: 700;
+            font-size: 15.5px;
+            color: var(--obsidian);
+        }
+
+        .mini-qty {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            background: var(--bg-ivory);
+        }
+
+        .mini-qty button {
+            border: none;
+            background: transparent;
+            padding: 5px 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .mini-qty span {
+            padding: 0 8px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .btn-remove-item {
+            border: none;
+            background: transparent;
+            color: #B91C1C;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .checkout-panel h2 {
+            font-size: 22px;
+            margin: 0 0 16px;
+            color: var(--obsidian);
+        }
+
+        .co-group {
+            margin-bottom: 14px;
+        }
+
+        .co-group label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: var(--obsidian);
+        }
+
+        .co-input, .co-select, .co-textarea {
+            width: 100%;
+            padding: 10px 13px;
+            border: 1.5px solid var(--border-soft);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 13.5px;
+            background: #FFFFFF;
+        }
+
+        .summary-box {
+            background: var(--bg-ivory);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 14px;
+            margin: 16px 0;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13.5px;
+            margin-bottom: 8px;
+        }
+
+        .summary-row.total {
+            border-top: 1px dashed var(--border-soft);
+            padding-top: 10px;
+            margin-top: 8px;
+            margin-bottom: 0;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--obsidian);
+        }
+
+        .btn-checkout-system {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 12px;
+            background: var(--obsidian);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .btn-checkout-system:hover {
+            background: var(--gold);
+            color: var(--obsidian);
+        }
+
+        .btn-checkout-wa {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid #1E7E48;
+            border-radius: 12px;
+            background: #EBF9F1;
+            color: #166534;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-checkout-wa:hover {
+            background: #25D366;
+            color: #FFFFFF;
+            border-color: #25D366;
+        }
+
+        .empty-cart-box {
+            text-align: center;
+            padding: 46px 20px;
+        }
+
+        .empty-cart-box h3 {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .empty-cart-box p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .receipt-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 21, 18, 0.72);
+            z-index: 1400;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .receipt-overlay.open { display: flex; }
+
+        .receipt-card {
+            background: #FFFFFF;
+            border-radius: 22px;
+            padding: 28px;
+            max-width: 460px;
+            width: 100%;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+        }
+
+        .receipt-badge {
+            display: inline-block;
+            background: var(--sage-light);
+            color: var(--sage);
+            font-weight: 700;
+            font-size: 12px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .receipt-details {
+            background: var(--bg-ivory);
+            border: 1px dashed var(--border-soft);
+            border-radius: 14px;
+            padding: 14px;
+            text-align: left;
+            font-size: 13px;
+            margin: 16px 0;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 820px) {
+            .cart-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <script src="layout.js"></script>
+
+    <main class="cart-wrapper">
+        <div class="cart-header-bar">
+            <h1>Keranjang Racikanmu</h1>
+            <a href="index.html" class="more-button">&larr; Lanjut Pilih Parfum</a>
+        </div>
+
+        <div class="cart-layout">
+            <section class="cart-panel" id="cartItemsContainer"></section>
+
+            <aside class="checkout-panel" id="checkoutSidebar">
+                <h2>Detail Pemesanan</h2>
+                <form id="checkoutForm">
+                    <div class="co-group">
+                        <label for="coName">Nama Pemesan *</label>
+                        <input type="text" id="coName" class="co-input" placeholder="Masukkan nama kakak..." required>
+                    </div>
+                    <div class="co-group">
+                        <label for="coPhone">Nomor WhatsApp *</label>
+                        <input type="tel" id="coPhone" class="co-input" placeholder="08xxxxxxxxxx" required>
+                    </div>
+                    <div class="co-group">
+                        <label for="coDelivery">Pengambilan / Pengiriman</label>
+                        <select id="coDelivery" class="co-select">
+                            <option value="Ambil di Toko (urBANtul Bantul)">Ambil di Toko (Jl. Jend. Sudirman No.95, Bantul)</option>
+                            <option value="Kurir Lokal Area Bantul">Pesan Antar / Kurir Lokal Area Bantul</option>
+                        </select>
+                    </div>
+                    <div class="co-group">
+                        <label for="coPayment">Metode Pembayaran</label>
+                        <select id="coPayment" class="co-select">
+                            <option value="QRIS">QRIS (Scan di Toko / Online)</option>
+                            <option value="Tunai di Toko">Tunai saat Ambil di Toko</option>
+                            <option value="Transfer Bank">Transfer Bank</option>
+                        </select>
+                    </div>
+                    <div class="co-group">
+                        <label for="coNotes">Catatan Tambahan (Opsional)</label>
+                        <textarea id="coNotes" class="co-textarea" rows="2" placeholder="Mis. Request kartu ucapan hampers atau jam pengambilan..."></textarea>
+                    </div>
+
+                    <div class="summary-box">
+                        <div class="summary-row">
+                            <span>Total Botol / Item</span>
+                            <strong id="sumQty">0 item</strong>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Total Bayar</span>
+                            <span id="sumTotal">Rp0</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-checkout-system">Buat Pesanan Sekarang</button>
+                    <button type="button" id="btnOrderWa" class="btn-checkout-wa">Pesan &amp; Konfirmasi via WhatsApp</button>
+                </form>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Modal Struk Transaksi -->
+    <div class="receipt-overlay" id="receiptOverlay">
+        <div class="receipt-card">
+            <span class="receipt-badge">Pesanan Berhasil Dicatat</span>
+            <h2 style="margin:0 0 6px;">Terima Kasih!</h2>
+            <p style="font-size:13.5px;color:#6E655F;margin:0;">Pesananmu sudah masuk ke antrean racik urBANtul Bantul dan stok botol telah diamankan.</p>
+            <div class="receipt-details" id="receiptDetails"></div>
+            <button type="button" class="btn-checkout-system" onclick="window.location.href='index.html'">Kembali ke Beranda</button>
+        </div>
+    </div>
+
+    <div id="site-footer"></div>
+
+    <script src="data/aromas_data.js"></script>
+    <script src="aromaClassifier.js"></script>
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!window.UPP) return;
+
+            const user = UPP.getCurrentUser();
+            if (user) {
+                document.getElementById('coName').value = user.name || '';
+                document.getElementById('coPhone').value = user.phone || '';
+            }
+
+            let editingCartId = null;
+            let editCartDraft = null;
+
+            function renderCartPage() {
+                const container = document.getElementById('cartItemsContainer');
+                const sidebar = document.getElementById('checkoutSidebar');
+                const cart = UPP.getCart();
+
+                if (cart.length === 0) {
+                    sidebar.style.display = 'none';
+                    container.style.gridColumn = '1 / -1';
+                    container.innerHTML = `
+                        <div class="empty-cart-box">
+                            <h3>Keranjang Belanjamu Masih Kosong</h3>
+                            <p>Yuk jelajahi koleksi Aroma Karakter dan Aroma Inspired kami, lalu pilih ukuran ml dan desain botol favoritmu.</p>
+                            <a href="index.html" class="nav-pill-auth">Mulai Jelajahi Katalog</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                sidebar.style.display = 'block';
+                container.style.gridColumn = 'auto';
+
+                let totalQty = 0;
+                let totalRp = 0;
+
+                container.innerHTML = cart.map(item => {
+                    const sub = item.unitPrice * item.qty;
+                    totalQty += item.qty;
+                    totalRp += sub;
+                    const isEditing = (editingCartId === item.id && editCartDraft);
+
+                    return `
+                        <div class="cart-item-block" data-cart-block="${item.id}">
+                            <div class="cart-item-card">
+                                <img src="${item.image}" alt="${item.aromaName}" class="cart-item-img" onerror="this.onerror=null;this.src='assets/images/placeholder.jpg';">
+                                <div class="cart-item-info">
+                                    <h3 class="cart-item-title">${item.aromaName}</h3>
+                                    <p class="cart-item-spec">${item.quality} &bull; Isi <strong>${item.volumeMl} ml</strong> &bull; Botol: <strong>${item.bottleName}</strong></p>
+                                    ${item.notesPromo ? `<span class="cart-item-perk">${item.notesPromo}</span>` : ''}
+                                    <button type="button" class="btn-toggle-edit-tab${isEditing ? ' active' : ''}" data-cart-toggle-edit="${item.id}">
+                                        ${isEditing ? 'Sembunyikan Tab Edit &#9652;' : 'Edit ml &amp; Botol &#9662;'}
+                                    </button>
+                                </div>
+                                <div class="cart-item-right">
+                                    <span class="cart-item-price">${UPP.formatRupiah(sub)}</span>
+                                    <div class="mini-qty">
+                                        <button type="button" data-dec="${item.id}">&minus;</button>
+                                        <span>${item.qty}</span>
+                                        <button type="button" data-inc="${item.id}">+</button>
+                                    </div>
+                                    <button type="button" class="btn-remove-item" data-del="${item.id}">Hapus</button>
+                                </div>
+                            </div>
+
+                            <div class="upp-inline-editor${isEditing ? ' open' : ''}">
+                                ${isEditing ? window.buildUppItemEditorHTML(item, editCartDraft) : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('sumQty').textContent = `${totalQty} botol`;
+                document.getElementById('sumTotal').textContent = UPP.formatRupiah(totalRp);
+
+                // Toggle Edit Tab
+                container.querySelectorAll('[data-cart-toggle-edit]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.dataset.cartToggleEdit;
+                        if (editingCartId === id) {
+                            editingCartId = null;
+                            editCartDraft = null;
+                        } else {
+                            const target = cart.find(i => i.id === id);
+                            if (target) {
+                                editingCartId = id;
+                                editCartDraft = {
+                                    volumeMl: Number(target.volumeMl),
+                                    quality: target.quality,
+                                    bottleId: target.bottleId
+                                };
+                            }
+                        }
+                        renderCartPage();
+                    });
+                });
+
+                container.querySelectorAll('[data-ed-close]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        editingCartId = null;
+                        editCartDraft = null;
+                        renderCartPage();
+                    });
+                });
+
+                if (editingCartId && editCartDraft) {
+                    const block = container.querySelector(`[data-cart-block="${editingCartId}"]`);
+                    if (block) {
+                        block.querySelectorAll('[data-ed-vol]').forEach(b => {
+                            b.addEventListener('click', () => {
+                                editCartDraft.volumeMl = Number(b.dataset.edVol);
+                                renderCartPage();
+                            });
+                        });
+                        block.querySelectorAll('[data-ed-qual]').forEach(b => {
+                            b.addEventListener('click', () => {
+                                editCartDraft.quality = b.dataset.edQual;
+                                renderCartPage();
+                            });
+                        });
+                        const sel = block.querySelector('[data-ed-bottle]');
+                        if (sel) {
+                            sel.addEventListener('change', () => {
+                                editCartDraft.bottleId = sel.value;
+                                renderCartPage();
+                            });
+                        }
+                        const saveBtn = block.querySelector('[data-ed-save]');
+                        if (saveBtn) {
+                            saveBtn.addEventListener('click', () => {
+                                const list = UPP.getCart();
+                                const idx = list.findIndex(x => x.id === editingCartId);
+                                if (idx !== -1) {
+                                    const old = list[idx];
+                                    const cat = old.category || (['Limpida', 'Serena'].includes(old.quality) ? 'karakter' : 'inspired');
+                                    const calc = UPP.calculatePerfumeOrder({
+                                        category: cat,
+                                        volumeMl: editCartDraft.volumeMl,
+                                        quality: editCartDraft.quality,
+                                        bottleId: editCartDraft.bottleId
+                                    });
+                                    if (calc.valid) {
+                                        list[idx] = {
+                                            ...old,
+                                            category: cat,
+                                            volumeMl: calc.volumeMl,
+                                            quality: calc.quality,
+                                            bottleId: editCartDraft.bottleId,
+                                            bottleName: calc.bottleName,
+                                            bottleMl: calc.bottleMl,
+                                            unitPrice: calc.price,
+                                            bibitMl: calc.bibitMl,
+                                            pelarutMl: calc.pelarutMl,
+                                            notesPromo: calc.notesPromo
+                                        };
+                                        UPP.saveCart(list);
+                                        window.dispatchEvent(new Event('upp:cart-updated'));
+                                        editingCartId = null;
+                                        editCartDraft = null;
+                                        renderCartPage();
+                                    }
+                                }
+                            });
+                        }
+                    }
+                }
+
+                container.querySelectorAll('[data-inc]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const list = UPP.getCart();
+                        const found = list.find(i => i.id === btn.dataset.inc);
+                        if (found) {
+                            found.qty++;
+                            UPP.saveCart(list);
+                            window.dispatchEvent(new Event('upp:cart-updated'));
+                            renderCartPage();
+                        }
+                    });
+                });
+
+                container.querySelectorAll('[data-dec]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const list = UPP.getCart();
+                        const found = list.find(i => i.id === btn.dataset.dec);
+                        if (found && found.qty > 1) {
+                            found.qty--;
+                            UPP.saveCart(list);
+                            window.dispatchEvent(new Event('upp:cart-updated'));
+                            renderCartPage();
+                        }
+                    });
+                });
+
+                container.querySelectorAll('[data-del]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (editingCartId === btn.dataset.del) {
+                            editingCartId = null;
+                            editCartDraft = null;
+                        }
+                        UPP.removeFromCart(btn.dataset.del);
+                        window.dispatchEvent(new Event('upp:cart-updated'));
+                        renderCartPage();
+                    });
+                });
+            }
+
+            function processOrder(sendWhatsApp = false) {
+                const cart = UPP.getCart();
+                if (cart.length === 0) return;
+
+                const name = document.getElementById('coName').value.trim();
+                const phone = document.getElementById('coPhone').value.trim();
+                const delivery = document.getElementById('coDelivery').value;
+                const payment = document.getElementById('coPayment').value;
+                const notes = document.getElementById('coNotes').value.trim();
+
+                if (!name || !phone) {
+                    alert('Mohon isi Nama Pemesan dan Nomor WhatsApp terlebih dahulu.');
+                    return;
+                }
+
+                const order = UPP.recordOrder({
+                    channel: 'Online Web',
+                    branch: 'Bantul (urBANtul)',
+                    cashier: 'Sistem Web',
+                    customerName: `${name} (${phone})`,
+                    paymentMethod: payment,
+                    notes: `${delivery}${notes ? ' | Catatan: ' + notes : ''}`,
+                    items: cart
+                });
+
+                UPP.clearCart();
+                window.dispatchEvent(new Event('upp:cart-updated'));
+                renderCartPage();
+
+                const itemLines = order.items.map((it, idx) =>
+                    `${idx + 1}. ${it.aromaName} (${it.quality} ${it.volumeMl}ml, Botol: ${it.bottleName}) x${it.qty} = ${UPP.formatRupiah(it.unitPrice * it.qty)}`
+                ).join('\n');
+
+                if (sendWhatsApp) {
+                    const waText = encodeURIComponent(
+                        `Halo Admin urBANtul Bantul! Saya mau pesan parfum:\n\n` +
+                        `No. Order: ${order.id}\n` +
+                        `Nama: ${name}\n` +
+                        `Pengambilan: ${delivery}\n` +
+                        `Pembayaran: ${payment}\n\n` +
+                        `Daftar Pesanan:\n${itemLines}\n\n` +
+                        `Total: ${UPP.formatRupiah(order.totalAmount)}\n` +
+                        (notes ? `Catatan: ${notes}` : '')
+                    );
+                    window.open(`https://wa.me/6289529535222?text=${waText}`, '_blank');
+                }
+
+                document.getElementById('receiptDetails').innerHTML = `
+                    <strong>No. Transaksi:</strong> ${order.id}<br>
+                    <strong>Pemesan:</strong> ${name} (${phone})<br>
+                    <strong>Metode:</strong> ${delivery} &bull; ${payment}<br>
+                    <strong>Total Pembayaran:</strong> ${UPP.formatRupiah(order.totalAmount)}<br><br>
+                    <strong>Rincian Item:</strong><br>
+                    ${order.items.map(it => `&bull; ${it.aromaName} (${it.quality} ${it.volumeMl}ml, ${it.bottleName}) x${it.qty}`).join('<br>')}
+                `;
+                document.getElementById('receiptOverlay').classList.add('open');
+            }
+
+            document.getElementById('checkoutForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                processOrder(false);
+            });
+
+            document.getElementById('btnOrderWa').addEventListener('click', () => {
+                processOrder(true);
+            });
+
+            renderCartPage();
+        });
+    </script>
+</body>
+</html>
