@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lokasi &amp; Kontak - urBANtul</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="lokasi-kontak-style.css">
+</head>
+<body>
+    <script src="layout.js"></script>
+
+    <main class="lokasi-page-container">
+        <h1 class="lokasi-main-title">LOKASI &amp; KONTAK</h1>
+
+        <div class="lokasi-grid">
+            <section class="lokasi-card">
+                <h2>Alamat</h2>
+                <p>Urban Perfume Point Bantul<br>
+                Jl. Jend. Sudirman No.95, Kurahan, Bantul, Kec. Bantul, Kabupaten Bantul, Daerah Istimewa Yogyakarta 55711</p>
+                <a class="lokasi-button" href="https://maps.app.goo.gl/3UqwATcQYs6VKTEt5" target="_blank" rel="noopener">Buka di Google Maps</a>
+            </section>
+
+            <section class="lokasi-card">
+                <h2>Kontak</h2>
+                <p>Telepon / WhatsApp:<br><a class="lokasi-phone" href="tel:+6289529535222">0895-2953-5222</a></p>
+                <p>Instagram:<br><a class="lokasi-phone" href="https://www.instagram.com/urbanperfumepoint.official/" target="_blank" rel="noopener">@urbanperfumepoint.official</a></p>
+                <div class="lokasi-button-row">
+                    <a class="lokasi-button wa" href="https://wa.me/6289529535222" target="_blank" rel="noopener">Chat WhatsApp</a>
+                    <a class="lokasi-button hijau" href="tel:+6289529535222">Telepon Sekarang</a>
+                </div>
+            </section>
+
+            <section class="lokasi-card lokasi-card-lebar">
+                <h2>Jam Operasional</h2>
+                <p id="statusBuka" class="status-buka" aria-live="polite"></p>
+                <table class="jam-tabel">
+                    <tbody id="jamTabel">
+                        <!-- Diisi otomatis oleh script di bawah halaman (lihat daftar jamBuka) -->
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <div class="lokasi-peta">
+            <iframe title="Peta lokasi Urban Perfume Point Bantul"
+                src="https://www.google.com/maps?q=-7.8875619,110.328732&amp;hl=id&amp;z=17&amp;output=embed"
+                loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+    </main>
+
+     <div id="site-footer"></div>
+
+    <script src="data/aromas_data.js"></script>
+    <script src="aromaClassifier.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // Jam operasional. Ubah di sini jika ada perubahan. Format jam: "HH:MM" (24 jam), waktu Indonesia Barat (WIB).
+        // Untuk hari libur, isi buka dan tutup dengan null.
+        const jamBuka = [
+            { hari: 'Senin',  buka: '08:00', tutup: '23:00' },
+            { hari: 'Selasa', buka: '08:00', tutup: '23:00' },
+            { hari: 'Rabu',   buka: '08:00', tutup: '23:00' },
+            { hari: 'Kamis',  buka: '08:00', tutup: '23:00' },
+            { hari: 'Jumat',  buka: '08:00', tutup: '23:00' },
+            { hari: 'Sabtu',  buka: '08:00', tutup: '23:00' },
+            { hari: 'Minggu', buka: '08:00', tutup: '23:00' }
+        ];
+
+        function formatJam(jam) { return jam.replace(':', '.'); }
+        function keMenit(jam) { const [j, m] = jam.split(':').map(Number); return j * 60 + m; }
+
+        // Mengambil hari dan jam saat ini di zona waktu WIB (supaya benar walau pengunjung di zona waktu lain)
+        function sekarangWIB() {
+            const bagian = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Jakarta', weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false
+            }).formatToParts(new Date());
+            const nilai = {};
+            bagian.forEach(p => { nilai[p.type] = p.value; });
+            const namaHari = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const indeksInggris = namaHari.indexOf(nilai.weekday);
+            return {
+                indeks: (indeksInggris + 6) % 7, // 0 = Senin ... 6 = Minggu
+                menit: (parseInt(nilai.hour, 10) % 24) * 60 + parseInt(nilai.minute, 10)
+            };
+        }
+
+        function tampilkanJam() {
+            const tabel = document.getElementById('jamTabel');
+            const status = document.getElementById('statusBuka');
+            if (!tabel || !status) return;
+
+            const { indeks, menit } = sekarangWIB();
+
+            tabel.innerHTML = '';
+            jamBuka.forEach((item, i) => {
+                const baris = document.createElement('tr');
+                if (i === indeks) baris.className = 'hari-ini';
+                const kolomHari = document.createElement('td');
+                kolomHari.textContent = item.hari;
+                const kolomJam = document.createElement('td');
+                kolomJam.textContent = item.buka ? `${formatJam(item.buka)} – ${formatJam(item.tutup)}` : 'Tutup';
+                baris.appendChild(kolomHari);
+                baris.appendChild(kolomJam);
+                tabel.appendChild(baris);
+            });
+
+            const hariIni = jamBuka[indeks];
+            let buka = false;
+            let teks = '';
+            if (hariIni.buka && menit >= keMenit(hariIni.buka) && menit < keMenit(hariIni.tutup)) {
+                buka = true;
+                teks = `Buka sekarang · tutup pukul ${formatJam(hariIni.tutup)} WIB`;
+            } else if (hariIni.buka && menit < keMenit(hariIni.buka)) {
+                teks = `Tutup · buka hari ini pukul ${formatJam(hariIni.buka)} WIB`;
+            } else {
+                const besok = jamBuka[(indeks + 1) % 7];
+                teks = besok.buka ? `Tutup · buka besok pukul ${formatJam(besok.buka)} WIB` : 'Tutup';
+            }
+            status.textContent = teks;
+            status.className = 'status-buka ' + (buka ? 'buka' : 'tutup');
+        }
+
+        tampilkanJam();
+        setInterval(tampilkanJam, 60000); // perbarui status tiap menit
+    </script>
+</body>
+</html>
